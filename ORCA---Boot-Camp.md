@@ -102,6 +102,9 @@ DETAIL:  Feature not supported: Queries on master-only tables
   * Master Node obtains metadata from Catalog and annotates the query plan with metadata that segments need for execution
 * Master dispatches the plan to the Greenplum Segments (QE, i.e. Query Executor).
   * All QE run the same plan.
-    ![](../../Desktop/Screen Shot 2022-02-13 at 2.59.54 AM.png)
-    ![](../../Desktop/Screen Shot 2022-02-13 at 2.57.13 AM.png)
-    ![](../../Desktop/Screen Shot 2022-02-13 at 2.57.27 AM.png)
+
+[[images/QueryOptimizerImage_QueryFlow.png]]
+
+[[images/QueryOptimizerImage_QueryFlow.png]]
+
+[[images/QueryOptimizerImage_QueryFlow.png]]
