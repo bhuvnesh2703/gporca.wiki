@@ -25,6 +25,10 @@ bchaudhary=# EXPLAIN SELECT * FROM foo;
    ->  Seq Scan on foo  (cost=0.00..431.00 rows=1 width=12)
 ```
 
+# What is a high level flow for a query?
+
+[[images/QueryParsingOptimizationExecution.png]]
+
 # How to use ORCA on Greenplum?
 
 ```sql
@@ -93,12 +97,12 @@ DETAIL:  Feature not supported: Queries on master-only tables
  Optimizer: Postgres query optimizer
 ```
 
-# Where does Query Parsing and Planning occur with ORCA or Legacy Planner?
+# Where does Query Parsing and Planning occur?
 
 * Query Parsing and Planning occurs at Greenplum Master (QD, i.e. Query Dispatcher)
   * SQL submitted to **Master** Node
   * **Master** validates SQL and parses query
-  * Plan is produced at **Master**
+  * Plan is produced at **Master** by ORCA or Legacy Planner
   * **Master** Node obtains metadata from Catalog and annotates the query plan with metadata that segments need for execution
 
 # Who informs the Segments about the Query Plan?
