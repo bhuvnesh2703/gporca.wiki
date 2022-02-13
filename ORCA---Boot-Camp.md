@@ -93,18 +93,25 @@ DETAIL:  Feature not supported: Queries on master-only tables
  Optimizer: Postgres query optimizer
 ```
 
-# Where does Query Planning occur with ORCA / Legacy Planner?
+# Where does Query Parsing and Planning occur with ORCA or Legacy Planner?
 
-* Query Planning occurs at Greenplum Master (QD, i.e. Query Dispatcher)
-  * SQL submitted to Master Node
-  * Validates SQL and parses query
-  * Query Optimizer produces the plan
-  * Master Node obtains metadata from Catalog and annotates the query plan with metadata that segments need for execution
-* Master dispatches the plan to the Greenplum Segments (QE, i.e. Query Executor).
-  * All QE run the same plan.
+* Query Parsing and Planning occurs at Greenplum Master (QD, i.e. Query Dispatcher)
+  * SQL submitted to **Master** Node
+  * **Master** validates SQL and parses query
+  * Plan is produced at **Master**
+  * **Master** Node obtains metadata from Catalog and annotates the query plan with metadata that segments need for execution
+
+# Who informs the Segments about the Query Plan?
+
+* **Master** dispatches the plan to the Greenplum Segments (QE, i.e. Query Executor).
+* All QE run the same plan.
+
+# Diagrammatic Query Flow showing Parsing, Query Optimization, Query Dispatch & Query Execution
+
+[[images/QueryParserImage_QueryFlow.png]]
 
 [[images/QueryOptimizerImage_QueryFlow.png]]
 
-[[images/QueryOptimizerImage_QueryFlow.png]]
+[[images/QueryDispatcherImage_QueryFlow.png]]
 
-[[images/QueryOptimizerImage_QueryFlow.png]]
+[[images/QueryExecutorImage_QueryFlow.png]]
