@@ -27,7 +27,7 @@ bchaudhary=# EXPLAIN SELECT * FROM foo;
 
 # What is a high level flow for a query?
 
-[[images/QueryParsingOptimizationExecution.png]]
+[[images/QueryParsingRewritePlanningExecution.png]]
 
 # How to use ORCA on Greenplum?
 
@@ -119,3 +119,5 @@ DETAIL:  Feature not supported: Queries on master-only tables
 [[images/QueryDispatcherImage_QueryFlow.png]]
 
 [[images/QueryExecutorImage_QueryFlow.png]]
+
+# 
