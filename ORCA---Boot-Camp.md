@@ -12,23 +12,32 @@
 # What is a Query Plan?
 
 * Sequence of operation which will be performed to retrieve the query results
-
+* Adding EXPLAIN keyword before the query and executing it, will show the Query Plan
+* EXPLAIN framework prints the PLANNED STATEMENT in a user-friendly output
+* EXPLAIN will not run the query, but will only show the plan.
+* The below query plan indicates 2 operation
+  Step 1) Seq Scan --> The Table foo will be scanned on all the Segments
+  Step 2) Gather Motion --> All the scanned data in Step 1 will be Gathered at Master
 ```sql
---- The below query expects to fetch all the records from the table foo
---- The query plan indicates 2 operation
----  Step 1) Seq Scan --> The Table foo will be scanned on all the Segments
----  Step 2) Gather Motion --> All the scanned data in Step 1 will be Gathered at Master
-bchaudhary=# EXPLAIN SELECT * FROM foo;
+EXPLAIN SELECT * FROM foo;
                                   QUERY PLAN
 -------------------------------------------------------------------------------
  Gather Motion 2:1  (slice1; segments: 2)  (cost=0.00..431.00 rows=1 width=12)
    ->  Seq Scan on foo  (cost=0.00..431.00 rows=1 width=12)
 ```
 
+# Understanding EXPLAIN Plan example above
+[[images/ExplainPlanAnnotated.png]][[images/BlockDiagramExplainPlanAnnotated.png]]
+
 # What is a high level flow for a query?
 
 [[images/QueryParsingRewritePlanningExecution.png]]
 
+# Before we go further, time to do some more reading on parsing, rewrite, planning and execution:
+
+Refer to the following PostgreSQL internal document to understand the path of query: https://www.postgresql.org/docs/current/query-path.html
+
+# Understanding different pres
 # How to use ORCA on Greenplum?
 
 ```sql
@@ -120,4 +129,4 @@ DETAIL:  Feature not supported: Queries on master-only tables
 
 [[images/QueryExecutorImage_QueryFlow.png]]
 
-# 
+#
