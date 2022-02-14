@@ -23,7 +23,7 @@
 # EXPLAIN SELECT * FROM foo;
                                   QUERY PLAN
 -------------------------------------------------------------------------------
- Gather Motion 2:1  (slice1; segments: 2)  (cost=0.00..431.00 rows=1 width=12)
+ Gather Motion 2:1  (slice1; segments: 2)  (cost=0.00..431.00 rows=2 width=12)
    ->  Seq Scan on foo  (cost=0.00..431.00 rows=1 width=12)
 ```
 
@@ -69,7 +69,7 @@ SET
 # EXPLAIN SELECT * FROM foo;
                                   QUERY PLAN
 -------------------------------------------------------------------------------
- Gather Motion 2:1  (slice1; segments: 2)  (cost=0.00..431.00 rows=1 width=12)
+ Gather Motion 2:1  (slice1; segments: 2)  (cost=0.00..431.00 rows=2 width=12)
    ->  Seq Scan on foo  (cost=0.00..431.00 rows=1 width=12)
  Optimizer: Pivotal Optimizer (GPORCA)
 
