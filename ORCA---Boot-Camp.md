@@ -15,8 +15,8 @@
 * Adding EXPLAIN keyword before the query and executing it, will show the Query Plan
 * EXPLAIN framework prints the PLANNED STATEMENT in a user-friendly output
 * EXPLAIN will not run the query, but will only show the plan.
-* The below query plan indicates 2 operation 
-  * Step 1) Seq Scan --> The Table foo will be scanned on all the Segments 
+* The below query plan indicates 2 operation
+  * Step 1) Seq Scan --> The Table foo will be scanned on all the Segments
   * Step 2) Gather Motion --> All the scanned data in Step 1 will be Gathered at Master
 
 ```sql
@@ -27,19 +27,20 @@
    ->  Seq Scan on foo  (cost=0.00..431.00 rows=1 width=12)
 ```
 
-# Understanding EXPLAIN Plan example above
+## Understanding EXPLAIN Plan example above
 
 [[images/ExplainPlanAnnotated.png]]
 [[images/BlockDiagramExplainPlanAnnotated.png]]
 
-# Read More on EXPLAIN 
+## Read More on EXPLAIN
+
 https://www.postgresql.org/docs/current/using-explain.html
 
 # What is a high level flow for a query?
 
 [[images/QueryParsingRewritePlanningExecution.png]]
 
-# Read More on Parsing, Rewrite, Planning and Execution
+## Read More on Parsing, Rewrite, Planning and Execution
 
 https://www.postgresql.org/docs/current/query-path.html
 
