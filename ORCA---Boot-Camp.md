@@ -36,6 +36,11 @@
 
 https://www.postgresql.org/docs/current/using-explain.html
 
+# Exercise:
+1. Find out in which file enum T_SeqScan defined
+2. What are the other enum which has Scan in them (T_xxxxScan) in Plan nodes.
+3. What is the difference between EXPLAIN and EXPLAIN ANALYZE
+
 # What is a high level flow for a query?
 
 [[images/QueryParsingRewritePlanningExecution.png]]
