@@ -125,7 +125,7 @@ pg_backend_pid
 * Navigate to function `standard_planner` and set a breakpoint by clicking on a code line at the area indicated below
 (CLion macOS shortcut for searching symbol: Option + Command + O)
 
-[[images/BreakPointExample.png]]
+[[images/BreakPointEnabledExample.png]]
 
 * Run a query on the database terminal, it should hit the breakpoint set at CLion and the SQL session will wait
 
