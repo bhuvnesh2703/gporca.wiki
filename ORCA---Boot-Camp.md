@@ -90,7 +90,7 @@ ls ~/workspace/gpdb/compile_commands.json
 * Search Google for CLion Reference Card for command shortcut
 
 ### Now let's create a Greenplum Database cluster
-* Refer the [gpdemo Readme](https://github.com/greenplum-db/gpdb/tree/master/gpAux/gpdemo)
+* Refer the [gpdemo Readme] for details (https://github.com/greenplum-db/gpdb/tree/master/gpAux/gpdemo)
 ```bash
 cd ~/workspace/gpAux/gpdemo
 # Source the Greenplum Environment Variables
@@ -101,7 +101,7 @@ make cluster
 source ~/workspace/gpdb/gpAux/gpdemo/gpdemo-env.sh
 ```
 
-### Connect to the cluster
+### Connect to the cluster and verify if it works
 ```sql
 psql
 bchaudhary=# SELECT 1;
@@ -138,6 +138,8 @@ to print variables etc. Try `p optimizer`
 
 [[images/BackendConnectedBreakpointExample.png]]
 
+Now, you are all set to explore!
+***
 # What is ORCA?
 
 * ORCA is an SQL Query Optimizer
