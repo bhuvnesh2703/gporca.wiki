@@ -40,24 +40,26 @@ Refer [Check for existing SSH Keys](https://docs.github.com/en/enterprise-server
 
 * Configure
 
-  Note: `--prefix` determines where the Greenplum binaries will be installed, so please ensure you have write permission 
+  Note: `--prefix` determines where the Greenplum binaries will be installed, so please ensure you have write permission
   on the directory provided.
   There may be errors due to missing libraries during the below steps, please keep a note of them. It will help if you can raise
   a PR to update the dependencies section to include the libraries into the installation scripts.
+
   ```bash
   # To enable debug and assert symbols: (If you want to attach to the database processes and step through the code)
   cd ~/workspace/gpdb
   export CFLAGS="-fno-omit-frame-pointer -O0 -pthread -g -g3 $CFLAGS"
   ./configure --with-perl --with-python --prefix=/usr/local/gpdb --without-zstd --disable-gpfdist --disable-gpcloud --enable-debug --enable-cassert 
   ```
+
   OR
+
   ```bash
   # To build with standard optimization
   cd ~/workspace/gpdb
   unset CFLAGS
   ./configure --with-perl --with-python --prefix=/usr/local/gpdb --without-zstd --disable-gpfdist --disable-gpcloud
   ```
-
 * Compile and Install
 
   Setup an alias to `gmake` if it doesn't exist
@@ -74,7 +76,6 @@ Refer [Check for existing SSH Keys](https://docs.github.com/en/enterprise-server
   # For bear 3.x use:
   bear --append -- gmake -s -j8 install --output-sync
   ```
-
 * After the successful completion of the above commands, you should see a compile_commands.json file in the ~/workspace/gpdb directory
 
 ```bash
@@ -85,12 +86,14 @@ ls ~/workspace/gpdb/compile_commands.json
 
 * [Download and Install CLion for your Operating System](https://www.jetbrains.com/clion/download)
 * Start CLion
-* (Instead of New Project) Navigate and open the file `compile_commands.json` created in previous step to import the Greenplum 
+* (Instead of New Project) Navigate and open the file `compile_commands.json` created in previous step to import the Greenplum
   Project. It will start importing the project and index it, check the bottom of CLion window it should show the progress.
 * Search Google for CLion Reference Card for command shortcut
 
 ### Now let's create a Greenplum Database cluster
-* Refer the [gpdemo Readme] for details (https://github.com/greenplum-db/gpdb/tree/master/gpAux/gpdemo)
+
+* Refer [gpdemo README for details](https://github.com/greenplum-db/gpdb/tree/master/gpAux/gpdemo)
+
 ```bash
 cd ~/workspace/gpAux/gpdemo
 # Source the Greenplum Environment Variables
@@ -102,6 +105,7 @@ source ~/workspace/gpdb/gpAux/gpdemo/gpdemo-env.sh
 ```
 
 ### Connect to the cluster and verify if it works
+
 ```sql
 psql
 bchaudhary=# SELECT 1;
@@ -111,19 +115,22 @@ bchaudhary=# SELECT 1;
 ```
 
 ### Connect to the Greenplum Database backend using IDE and use a breakpoint
+
 * Get the Process Id of the backend
+
 ```sql
 SELECT pg_backend_pid();
 pg_backend_pid
 ----------------
 19214
 ```
+
 * On CLion, go to: `Run->Attach to Process`, and enter the process id identified above.
 
 [[images/ConnectBackendPidCLion.png]]
 
 * Navigate to function `standard_planner` and set a breakpoint by clicking on a code line at the area indicated below
-(CLion macOS shortcut for searching symbol: Option + Command + O)
+  (CLion macOS shortcut for searching symbol: Option + Command + O)
 
 [[images/BreakPointEnabledExample.png]]
 
@@ -134,12 +141,14 @@ SELECT 1;
 ```
 
 * You should see something similar on your CLion. Additionally, you can go to the LLDB tab and use LLDB commands
-to print variables etc. Try `p optimizer`
+  to print variables etc. Try `p optimizer`
 
 [[images/BackendConnectedBreakpointExample.png]]
 
 Now, you are all set to explore!
-***
+
+---
+
 # What is ORCA?
 
 * ORCA is an SQL Query Optimizer
