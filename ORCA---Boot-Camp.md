@@ -38,10 +38,10 @@ Refer [Check for existing SSH Keys](https://docs.github.com/en/enterprise-server
 
 ### Configure, Compiling and Installing Greenplum Binaries
 
-To enable debug and assert symbols: (If want to attach to the database processes and step through the code)
-
 Note: `--prefix` determines where the Greenplum binaries will be installed, so please ensure you have write permission
 on the directory provided
+
+To enable debug and assert symbols: (If you want to attach to the database processes and step through the code)
 
 ```bash
 cd ~/workspace/gpdb
