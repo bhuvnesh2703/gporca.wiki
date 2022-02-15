@@ -81,11 +81,13 @@ Refer [Check for existing SSH Keys](https://docs.github.com/en/enterprise-server
 ls ~/workspace/gpdb/compile_commands.json
 ```
 
-### (Optional) Setup an IDE of your chose. The below lists the steps to setup CLion
+### (Optional) Set up an IDE of your choice. The below lists the steps to set up CLion
 
 * [Download and Install CLion for your Operating System](https://www.jetbrains.com/clion/download)
-* Start CLion and 
-  * (Instead of New Project) Open the file `compile_commands.json` created in previous step to import the Greenplum Project
+* Start CLion
+* (Instead of New Project) Navigate and open the file `compile_commands.json` created in previous step to import the Greenplum 
+  Project. It will start importing the project and index it, check the bottom of CLion window it should show the progress.
+* Search Google for CLion Reference Card for command shortcut
 
 # What is ORCA?
 
