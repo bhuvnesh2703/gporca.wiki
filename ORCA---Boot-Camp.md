@@ -40,41 +40,42 @@ Refer [Check for existing SSH Keys](https://docs.github.com/en/enterprise-server
 
 * Configure
 
-> Note: `--prefix` determines where the Greenplum binaries will be installed, so please ensure you have write permission
-> on the directory provided
+  Note: `--prefix` determines where the Greenplum binaries will be installed, so please ensure you have write permission 
+  on the directory provided.
+  There may be errors due to missing libraries during the below steps, please keep a note of them. It will help if you can raise
+  a PR to update the dependencies section to include the libraries into the installation scripts.
+  ```bash
+  # To enable debug and assert symbols: (If you want to attach to the database processes and step through the code)
+  cd ~/workspace/gpdb
+  export CFLAGS="-fno-omit-frame-pointer -O0 -pthread -g -g3 $CFLAGS"
+  ./configure --with-perl --with-python --prefix=/usr/local/gpdb --without-zstd --disable-gpfdist --disable-gpcloud --enable-debug --enable-cassert 
+  ```
+  OR
+  ```bash
+  # To build with standard optimization
+  cd ~/workspace/gpdb
+  unset CFLAGS
+  ./configure --with-perl --with-python --prefix=/usr/local/gpdb --without-zstd --disable-gpfdist --disable-gpcloud
+  ```
 
-> To enable debug and assert symbols: (If you want to attach to the database processes and step through the code)
+* Compile and Install
 
-```bash
-cd ~/workspace/gpdb
-export CFLAGS="-fno-omit-frame-pointer -O0 -pthread -g -g3 $CFLAGS"
-./configure --with-perl --with-python --with-libxml --with-gssapi --prefix=/usr/local/gpdb --enable-debug --enable-cassert
-```
+  Setup an alias to `gmake` if it doesn't exist
 
-To build with standard optimization
+  ```bash
+  gmake --version
+  alias gmake=`which make`
+  ```
 
-```bash
-cd ~/workspace/gpdb
-unset CFLAGS
-./configure --with-perl --with-python --with-libxml --with-gssapi --prefix=/usr/local/gpdb
-```
+  ```bash
+  cd ~/workspace/gpdb
+  # For bear 2.x use: 
+  bear --append gmake -s -j8 install --output-sync
+  # For bear 3.x use:
+  bear --append -- gmake -s -j8 install --output-sync
+  ```
 
-Setup an alias to `gmake` if it doesn't exist
-
-```bash
-gmake --version
-alias gmake=`which make`
-```
-
-```bash
-cd ~/workspace/gpdb
-# For bear 2.x use: 
-bear --append gmake -s -j8 install --output-sync
-# For bear 3.x use:
-bear --append -- gmake -s -j8 install --output-sync
-```
-
-After the successful completion of the above command, you should see a compile_commands.json file in the ~/workspace/gpdb directory
+* After the successful completion of the above commands, you should see a compile_commands.json file in the ~/workspace/gpdb directory
 
 ```bash
 ls ~/workspace/gpdb/compile_commands.json
@@ -82,7 +83,9 @@ ls ~/workspace/gpdb/compile_commands.json
 
 ### (Optional) Setup an IDE of your chose. The below lists the steps to setup CLion
 
-* Download and Install CLion for your Operating System: https://www.jetbrains.com/clion/download
+* [Download and Install CLion for your Operating System](https://www.jetbrains.com/clion/download)
+* Start CLion and 
+  * (Instead of New Project) Open the file `compile_commands.json` created in previous step to import the Greenplum Project
 
 # What is ORCA?
 
