@@ -1,4 +1,4 @@
-# Compiling and Installing Greenplum
+# Setting up your development environment
 
 ### Clone the Greenplum Repository
 
@@ -88,6 +88,48 @@ ls ~/workspace/gpdb/compile_commands.json
 * (Instead of New Project) Navigate and open the file `compile_commands.json` created in previous step to import the Greenplum 
   Project. It will start importing the project and index it, check the bottom of CLion window it should show the progress.
 * Search Google for CLion Reference Card for command shortcut
+
+### Now let's create a Greenplum Database cluster
+* Refer the [gpdemo Readme](https://github.com/greenplum-db/gpdb/tree/master/gpAux/gpdemo)
+```bash
+cd ~/workspace/gpAux/gpdemo
+# Source the Greenplum Environment Variables
+source /usr/local/gpdb/greenplum_path.sh
+# create the cluster with the default configuration as specfied in the Makefile
+make cluster
+# Source the Greenplum demo cluster environment
+source ~/workspace/gpdb/gpAux/gpdemo/gpdemo-env.sh
+```
+
+### Connect to the cluster
+```sql
+psql
+bchaudhary=# SELECT 1;
+?column?
+----------
+        1
+```
+
+### Connect to the Greenplum Database backend using IDE and use a breakpoint
+* Get the Process Id of the backend
+```sql
+SELECT pg_backend_pid();
+pg_backend_pid
+----------------
+XXXXXX
+```
+* On CLion, go to: `Run->Attach to Process`, and enter the process id identified above.
+[[images/ConnectBackendCLion.png]]
+* Navigate to function `standard_planner` and set a breakpoint by clicking on a code line at the area indicated below
+(CLion macOS shortcut for searching symbol: Option + Command + O)
+[[images/BreakPointExample.png]]
+* Run a query on the database terminal, it should hit the breakpoint set at CLion and the SQL session will wait
+```sql
+SELECT 1;
+```
+* You should see something similar on your CLion. Additionally, you can go to the LLDB tab and use LLDB commands
+to print variables etc. Try `p optimizer`
+[[images/BackendConnectedBreakpointExample.png]]
 
 # What is ORCA?
 
