@@ -120,7 +120,7 @@ XXXXXX
 ```
 * On CLion, go to: `Run->Attach to Process`, and enter the process id identified above.
 
-[[images/ConnectBackendCLion.png]]
+[[images/ConnectBackendPidCLion.png]]
 
 * Navigate to function `standard_planner` and set a breakpoint by clicking on a code line at the area indicated below
 (CLion macOS shortcut for searching symbol: Option + Command + O)
