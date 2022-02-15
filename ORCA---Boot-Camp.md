@@ -116,7 +116,7 @@ bchaudhary=# SELECT 1;
 SELECT pg_backend_pid();
 pg_backend_pid
 ----------------
-XXXXXX
+19214
 ```
 * On CLion, go to: `Run->Attach to Process`, and enter the process id identified above.
 
