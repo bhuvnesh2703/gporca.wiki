@@ -1,15 +1,50 @@
-# Compile and Install Greenplum
+# Compiling and Installing Greenplum
 
-## Prerequisite: Install dependencies for your operating systems
+### Clone the Greenplum Repository
+
+```bash
+mkdir ~/workspace
+cd ~/workspace
+git clone git@github.com:greenplum-db/gpdb
+```
+
+### Create a fork for Greenplum Repository
+
+* Refer [How to fork](https://docs.github.com/en/get-started/quickstart/fork-a-repo)
+* Every developer
+  * Works on their own fork of Greenplum Repository
+  * Creates branch on their own fork
+  * Pushes to their own branch
+  * Creates a PR against `greenplum-db/gpdb` for review
+  * After PR is approved, merges the code to `greenplum-db/gpdb`
+
+### Add the remote to your repo
+
+```bash
+cd ~/workspace/gpdb
+git remote add <some-name> git@github.com:<your-github-userid>/gpdb
+# Verify the remote to your repo has been added
+git remote -v
+```
+
+### Setup your GitHub SSH keys
+
+Refer [Check for existing SSH Keys](https://docs.github.com/en/enterprise-server@3.0/authentication/connecting-to-github-with-ssh/checking-for-existing-ssh-keys)
+
+### Install dependencies for your operating systems
 
 * [macOS](https://github.com/greenplum-db/gpdb/blob/master/README.macOS.md)
 * [Linux Distributions](https://github.com/greenplum-db/gpdb/blob/master/README.Linux.md)
 
-## Configure
+### Configure, Compiling and Installing Greenplum Binaries
 
-To enable debug and assert symbols: (If want to step through the code and see the execution)
+To enable debug and assert symbols: (If want to attach to the database processes and step through the code)
+
+Note: `--prefix` determines where the Greenplum binaries will be installed, so please ensure you have write permission
+on the directory provided
 
 ```bash
+cd ~/workspace/gpdb
 export CFLAGS="-fno-omit-frame-pointer -O0 -pthread -g -g3 $CFLAGS"
 ./configure --with-perl --with-python --with-libxml --with-gssapi --prefix=/usr/local/gpdb --enable-debug --enable-cassert
 ```
@@ -17,17 +52,35 @@ export CFLAGS="-fno-omit-frame-pointer -O0 -pthread -g -g3 $CFLAGS"
 To build with standard optimization
 
 ```bash
+cd ~/workspace/gpdb
 unset CFLAGS
-./configure --with-perl --with-python --with-libxml --with-gssapi --prefix=/usr/local/gpdb --enable-debug --enable-cassert
+./configure --with-perl --with-python --with-libxml --with-gssapi --prefix=/usr/local/gpdb
 ```
 
-Follow the steps available at: [Building Greenplum Database with GPORCA
+Setup an alias to `gmake` if it doesn't exist
 
-](https://github.com/greenplum-db/gpdb#building-greenplum-database-with-gporca)
+```bash
+gmake --version
+alias gmake=`which make`
+```
 
-# Setup an IDE of your chose. The below lists the steps to setup CLION
+```bash
+cd ~/workspace/gpdb
+# For bear 2.x use: 
+bear --append gmake -s -j8 install --output-sync
+# For bear 3.x use:
+bear --append -- gmake -s -j8 install --output-sync
+```
 
-1. Download and Install CLion for your Operating System: https://www.jetbrains.com/clion/download
+After the successful completion of the above command, you should see a compile_commands.json file in the ~/workspace/gpdb directory
+
+```bash
+ls ~/workspace/gpdb/compile_commands.json
+```
+
+### (Optional) Setup an IDE of your chose. The below lists the steps to setup CLion
+
+* Download and Install CLion for your Operating System: https://www.jetbrains.com/clion/download
 
 # What is ORCA?
 
