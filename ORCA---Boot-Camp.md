@@ -171,7 +171,7 @@ Now, you are all set to explore!
   * Step 2) Gather Motion --> All the scanned data in Step 1 will be Gathered at Master
 
 ```sql
-# EXPLAIN SELECT * FROM foo;
+EXPLAIN SELECT * FROM foo;
                                   QUERY PLAN
 -------------------------------------------------------------------------------
  Gather Motion 2:1  (slice1; segments: 2)  (cost=0.00..431.00 rows=2 width=12)
@@ -290,4 +290,263 @@ DETAIL:  Feature not supported: Queries on master-only tables
 
 [[images/QueryExecutorImage_QueryFlow.png]]
 
-#
+# 
+
+```sql
+CREATE TABLE FOO (empName text, empId int) DISTRIBUTED BY (empName);
+```
+
+```sql
+SELECT * FROM FOO;
+```
+
+<table>
+ <tr>
+    <td><b style="font-size:30px">Parse Tree</b></td>
+    <td><b style="font-size:30px">Rewritten Parse Tree</b></td>
+    <td><b style="font-size:30px">DXL Representation</b></td>
+    <td><b style="font-size:30px">Logical</b></td>
+    <td><b style="font-size:30px">Physical</b></td>
+    <td><b style="font-size:30px">DXL Plan</b></td>
+    <td><b style="font-size:30px">Planned Statement</b></td>
+ </tr>
+ <tr>
+ <td>parse tree:
+{QUERY</br>
+   :commandType 1 </br>
+   :querySource 0</br>
+   :canSetTag true</br>
+   :utilityStmt <></br>
+   :resultRelation 0</br>
+   :hasAggs false</br>
+   :hasWindowFuncs false</br>
+   :hasSubLinks false</br>
+   :hasDynamicFunctions false</br>
+   :hasFuncsWithExecRestrictions false</br>
+   :hasDistinctOn false</br>
+   :hasRecursive false</br>
+   :hasModifyingCTE false</br>
+   :hasForUpdate false</br>
+   :cteList <></br>
+   :rtable (</br>
+      {RTE</br>
+      :alias <></br>
+      :eref</br>
+         {ALIAS</br>
+         :aliasname foo</br>
+         :colnames ("empname" "empid")</br>
+         }</br>
+      :rtekind 0</br>
+      :relid 124170</br>
+      :relkind r</br>
+      :lateral false</br>
+      :inh true</br>
+      :inFromCl true</br>
+      :requiredPerms 2</br>
+      :checkAsUser 0</br>
+      :selectedCols (b 10 11)</br>
+      :modifiedCols (b)</br>
+      :forceDistRandom false</br>
+      :securityQuals <></br>
+      }</br>
+   )</br>
+   :jointree</br>
+      {FROMEXPR</br>
+      :fromlist (</br>
+         {RANGETBLREF</br>
+         :rtindex 1</br>
+         }</br>
+      )</br>
+      :quals <></br>
+      }</br>
+   :targetList (</br>
+      {TARGETENTRY</br>
+      :expr</br>
+         {VAR</br>
+         :varno 1</br>
+         :varattno 1</br>
+         :vartype 25</br>
+         :vartypmod -1</br>
+         :varcollid 100</br>
+         :varlevelsup 0</br>
+         :varnoold 1</br>
+         :varoattno 1</br>
+         :location 7</br>
+         }</br>
+      :resno 1</br>
+      :resname empname</br>
+      :ressortgroupref 0</br>
+      :resorigtbl 124170</br>
+      :resorigcol 1</br>
+      :resjunk false</br>
+      }</br>
+      {TARGETENTRY</br>
+      :expr</br>
+         {VAR</br>
+         :varno 1</br>
+         :varattno 2</br>
+         :vartype 23</br>
+         :vartypmod -1</br>
+         :varcollid 0</br>
+         :varlevelsup 0</br>
+         :varnoold 1</br>
+         :varoattno 2</br>
+         :location 7</br>
+         }</br>
+      :resno 2</br>
+      :resname empid</br>
+      :ressortgroupref 0</br>
+      :resorigtbl 124170</br>
+      :resorigcol 2</br>
+      :resjunk false</br>
+      }</br>
+   )</br>
+   :withCheckOptions <></br>
+   :returningList <></br>
+   :groupClause <></br>
+   :havingQual <></br>
+   :windowClause <></br>
+   :distinctClause <></br>
+   :sortClause <></br>
+   :scatterClause <></br>
+   :isTableValueSelect false</br>
+   :limitOffset <></br>
+   :limitCount <></br>
+   :rowMarks <></br>
+   :setOperations <></br>
+   :constraintDeps <></br>
+   :parentStmtType false</br>
+   }</br>
+</td>
+<td>
+ (</br>
+   {QUERY</br>
+   :commandType 1</br>
+   :querySource 0</br>
+   :canSetTag true</br>
+   :utilityStmt <></br>
+   :resultRelation 0</br>
+   :hasAggs false</br>
+   :hasWindowFuncs false</br>
+   :hasSubLinks false</br>
+   :hasDynamicFunctions false</br>
+   :hasFuncsWithExecRestrictions false</br>
+   :hasDistinctOn false</br>
+   :hasRecursive false</br>
+   :hasModifyingCTE false</br>
+   :hasForUpdate false</br>
+   :cteList <></br>
+   :rtable (</br>
+      {RTE</br>
+      :alias <></br>
+      :eref</br>
+         {ALIAS</br>
+         :aliasname foo</br>
+         :colnames ("empname" "empid")</br>
+         }</br>
+      :rtekind 0</br>
+      :relid 124170</br>
+      :relkind r</br>
+      :lateral false</br>
+      :inh true</br>
+      :inFromCl true</br>
+      :requiredPerms 2</br>
+      :checkAsUser 0</br>
+      :selectedCols (b 10 11)</br>
+      :modifiedCols (b)</br>
+      :forceDistRandom false</br>
+      :securityQuals <></br>
+      }</br>
+   )</br>
+   :jointree</br>
+      {FROMEXPR</br>
+      :fromlist (</br>
+         {RANGETBLREF</br>
+         :rtindex 1</br>
+         }</br>
+      )</br>
+      :quals <></br>
+      }</br>
+   :targetList (</br>
+      {TARGETENTRY</br>
+      :expr</br>
+         {VAR</br>
+         :varno 1</br>
+         :varattno 1</br>
+         :vartype 25</br>
+         :vartypmod -1</br>
+         :varcollid 100</br>
+         :varlevelsup 0</br>
+         :varnoold 1</br>
+         :varoattno 1</br>
+         :location 7</br>
+         }</br>
+      :resno 1</br>
+      :resname empname</br>
+      :ressortgroupref 0</br>
+      :resorigtbl 124170</br>
+      :resorigcol 1</br>
+      :resjunk false</br>
+      }</br>
+      {TARGETENTRY</br>
+      :expr</br>
+         {VAR</br>
+         :varno 1</br>
+         :varattno 2</br>
+         :vartype 23</br>
+         :vartypmod -1</br>
+         :varcollid 0</br>
+         :varlevelsup 0</br>
+         :varnoold 1</br>
+         :varoattno 2</br>
+         :location 7</br>
+         }</br>
+      :resno 2</br>
+      :resname empid</br>
+      :ressortgroupref 0</br>
+      :resorigtbl 124170</br>
+      :resorigcol 2</br>
+      :resjunk false</br>
+      }</br>
+   )</br>
+   :withCheckOptions <></br>
+   :returningList <></br>
+   :groupClause <></br>
+   :havingQual <></br>
+   :windowClause <></br>
+   :distinctClause <></br>
+   :sortClause <></br>
+   :scatterClause <></br>
+   :isTableValueSelect false</br>
+   :limitOffset <></br>
+   :limitCount <></br>
+   :rowMarks <></br>
+   :setOperations <></br>
+   :constraintDeps <></br>
+   :parentStmtType false</br>
+   }</br>
+)</br>
+</td>
+<td>
+<![CDATA[<dxl:Query></br>
+  <dxl:OutputColumns></br>
+    <dxl:Ident ColId="1" ColName="empname" TypeMdid="0.25.1.0"/></br>
+    <dxl:Ident ColId="2" ColName="empid" TypeMdid="0.23.1.0"/></br>
+  </dxl:OutputColumns></br>
+  <dxl:CTEList/></br>
+  <dxl:LogicalGet></br>
+    <dxl:TableDescriptor Mdid="0.124170.1.0" TableName="foo"></br>
+      <dxl:Columns></br>
+        <dxl:Column ColId="1" Attno="1" ColName="empname" TypeMdid="0.25.1.0" ColWidth="8"/></br>
+        <dxl:Column ColId="2" Attno="2" ColName="empid" TypeMdid="0.23.1.0" ColWidth="4"/></br>
+        <dxl:Column ColId="3" Attno="-1" ColName="ctid" TypeMdid="0.27.1.0" ColWidth="6"/></br>
+        <dxl:Column ColId="4" Attno="-3" ColName="xmin" TypeMdid="0.28.1.0" ColWidth="4"/></br>
+        <dxl:Column ColId="5" Attno="-4" ColName="cmin" TypeMdid="0.29.1.0" ColWidth="4"/></br>
+        <dxl:Column ColId="6" Attno="-5" ColName="xmax" TypeMdid="0.28.1.0" ColWidth="4"/></br>
+        <dxl:Column ColId="7" Attno="-6" ColName="cmax" TypeMdid="0.29.1.0" ColWidth="4"/></br>
+        <dxl:Column ColId="8" Attno="-7" ColName="tableoid" TypeMdid="0.26.1.0" ColWidth="4"/></br>
+        <dxl:Column ColId="9" Attno="-8" ColName="gp_segment_id" TypeMdid="0.23.1.0" ColWidth="4"/></br>
+      </dxl:Columns></br>
+    </dxl:TableDescriptor></br>
+  </dxl:LogicalGet></br>
+</dxl:Query></br>
