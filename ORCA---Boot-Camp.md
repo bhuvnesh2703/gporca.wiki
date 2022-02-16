@@ -304,11 +304,6 @@ SELECT * FROM FOO;
  <tr>
     <td><b style="font-size:30px">Parse Tree</b></td>
     <td><b style="font-size:30px">Rewritten Parse Tree</b></td>
-    <td><b style="font-size:30px">DXL Representation</b></td>
-    <td><b style="font-size:30px">Logical</b></td>
-    <td><b style="font-size:30px">Physical</b></td>
-    <td><b style="font-size:30px">DXL Plan</b></td>
-    <td><b style="font-size:30px">Planned Statement</b></td>
  </tr>
  <tr>
  <td>
@@ -528,8 +523,10 @@ SELECT * FROM FOO;
 <br>   }</br>
 <br>)</br>
 </td>
-<td>
-<![CDATA[<dxl:Query></br>
+</tr>
+
+```json
+<dxl:Query></br>
   <dxl:OutputColumns></br>
     <dxl:Ident ColId="1" ColName="empname" TypeMdid="0.25.1.0"/></br>
     <dxl:Ident ColId="2" ColName="empid" TypeMdid="0.23.1.0"/></br>
@@ -551,3 +548,4 @@ SELECT * FROM FOO;
     </dxl:TableDescriptor></br>
   </dxl:LogicalGet></br>
 </dxl:Query></br>
+```
