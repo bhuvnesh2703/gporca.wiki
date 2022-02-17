@@ -1,5 +1,10 @@
 # Setting up your development environment
 
+### Setup your GitHub SSH keys
+
+* Refer [Check for existing SSH Keys](https://docs.github.com/en/enterprise-server@3.0/authentication/connecting-to-github-with-ssh/checking-for-existing-ssh-keys)
+* Install Git
+
 ### Clone the Greenplum Repository
 
 ```bash
@@ -26,10 +31,6 @@ git remote add <some-name> git@github.com:<your-github-userid>/gpdb
 # Verify the remote to your repo has been added
 git remote -v
 ```
-
-### Setup your GitHub SSH keys
-
-Refer [Check for existing SSH Keys](https://docs.github.com/en/enterprise-server@3.0/authentication/connecting-to-github-with-ssh/checking-for-existing-ssh-keys)
 
 ### Install dependencies for your operating systems
 
