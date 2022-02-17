@@ -305,7 +305,48 @@ CREATE TABLE BAR (empName text, empLocation text) DISTRIBTUED RANDOMLY;
 EXPLAIN SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';
 ```
 The following trees represent the state of the query tree during it's life cycle
-### Parse Tree
+### (1) Parse Tree
+* Incoming SQL query is checked for syntax and is converted to the data structure represented by QUERY node
+* Refer to `typedef struct Query` in `parsenodes.h` to understand the meaning of different nodes
+* What do we know for the query `EXPLAIN SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';`
+  * 2 Tables are being joined:
+    * BAR
+    * FOO
+  * Join Condition is:
+    * FOO.empName=BAR.empName
+  * Filter Condition is:
+    * FOO.empName='Rambo'
+  * Projection: All the Columns of FOO and BAR are requested (or a.k.a projected)
+    * `SELECT *`, where `*` represents all the columns.
+
+* If you look at the below parse tree, it's the same SQL query but represented by QUERY node
+  * 2 `RTE` are referred in `rtable` list, `RTE` stands for `Range Table Entries`, and it represents the relations
+    * You could see the name `:aliasname foo` and `:aliasname bar`. The other members in RTE node are basically the metadata for the table.
+    * Note: The `RTE` entries could be the relation which are used in the query, or intermediate relations created by the parser
+  * Join Condition: Found under the node `JOINEXPR`
+    * `larg` or left argument is the relation referred by `RTE 1`, i.e FOO
+    * `rarg` or right argument is the relation referred by RTE 2, i.e BAR
+    * `rtindex` is the index into the `rtable` list which contains `RTE`
+    * `quals` containing `OPEXPR` is the join condition which refers to `FOO.empName=BAR.empName`
+      * `OPEXPR` contains `args` which has 2 `VARS`
+      * `:varno 1` identifies which RTE this column / variable is coming from, in this case RTE at index 1, i.e FOO
+      * `:varno 2` identifies which RTE this column / variable is coming from, in this case RTE at index 2, i.e BAR
+      * `varattno 1` indicates the first column for `FOO`, check `:colnames ("empname" "empid")` in `RTE`  for Foo 
+      * `varattno 1` indicates the first column for `BAR`, check `:colnames :colnames ("empname" "emplocation")` in `RTE`  for Foo
+      * So basically `FOO.empName=BAR.empName`
+  * Filter Condition: `quals` under `FROMEXPR` contains `OPEXPR` which is the filter condition
+    * `OPEXPR` contains `args` which has 
+      * 1 VAR corresponding to `varno 1`, `varattno 1` which is FOO.empName
+      * 1 CONST (Constant) corresponding to `'Rambo'`
+      * So, basically `FOO.empName='Rambo'`
+  * Projection:
+    * Refer to the `:targetList` containing references to `varno 3`. Target List refers to columns output by this node
+    * It has 4 entries for the columns, varattno 1 to 4.
+    * `varno 3` refers to the RTE at index 3 i.e `:aliasname unnamed_join` in `rtable` list
+    * `aliasname unnamed_join` contains the columns `:colnames ("empname" "empid" "empname" "emplocation")`
+    * Parser created this entry to represent the join between FOO and BAR.
+    
+The SQL is equivalent to the Parse Tree, just converted into a QUERY Node.
 ```js
 parse tree:
 DETAIL:     {QUERY
