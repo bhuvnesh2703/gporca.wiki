@@ -313,8 +313,8 @@ CREATE TABLE BAR (empName text, empLocation text) DISTRIBTUED RANDOMLY;
 ```sql
 EXPLAIN SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';
 ```
+[[images/EndToEndORCA.jpg]]
 
-Parse Tree
 ```js
 parse tree:
 DETAIL:     {QUERY
