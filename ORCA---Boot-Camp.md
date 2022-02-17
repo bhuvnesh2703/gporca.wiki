@@ -305,7 +305,7 @@ DETAIL:  Feature not supported: Queries on master-only tables
 ```
 # ORCA - Query Life Cycle
 
-[[images/QueryEndToEndORCA.jpg]]
+[[images/QueryLifeEndToEndORCA.jpg]]
 
 ### Visual Representation after each phase for Query Life Cycle
 Here is the setup 
