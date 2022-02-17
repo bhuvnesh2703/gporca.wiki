@@ -3,7 +3,7 @@
 ### Setup your GitHub SSH keys
 
 * Refer [Check for existing SSH Keys](https://docs.github.com/en/enterprise-server@3.0/authentication/connecting-to-github-with-ssh/checking-for-existing-ssh-keys)
-* Install Git
+* Install Git on your machine
 
 ### Clone the Greenplum Repository
 
