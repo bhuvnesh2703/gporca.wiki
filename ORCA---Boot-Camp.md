@@ -303,8 +303,12 @@ DETAIL:  Feature not supported: Queries on master-only tables
                                           Planned Statement
                                               -> Plan
 ```
+# ORCA - Query Life Cycle
 
+[[images/QueryEndToEndORCA.jpg]]
 
+### Visual Representation after each phase for Query Life Cycle
+Here is the setup 
 ```sql
 CREATE TABLE FOO (empName text, empId int) DISTRIBUTED BY (empName);
 CREATE TABLE BAR (empName text, empLocation text) DISTRIBTUED RANDOMLY;
@@ -313,8 +317,8 @@ CREATE TABLE BAR (empName text, empLocation text) DISTRIBTUED RANDOMLY;
 ```sql
 EXPLAIN SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';
 ```
-[[images/QueryEndToEndORCA.jpg]]
-
+The following trees represent the state of the query tree during it's life cycle
+### Parse Tree
 ```js
 parse tree:
 DETAIL:     {QUERY
@@ -626,7 +630,7 @@ DETAIL:     {QUERY
    :parentStmtType false
    }
 ```
-
+### Rewritten Parse Tree
 ```js
 rewritten parse tree:
 DETAIL:  (
@@ -940,7 +944,7 @@ DETAIL:  (
    }
 )
 ```
-
+### Query DXL
 ```xml
 <dxl:Query>
   <dxl:OutputColumns>
@@ -994,7 +998,7 @@ DETAIL:  (
   </dxl:LogicalSelect>
 </dxl:Query>
 ```
-
+### Algebrized query
 ```js
 Algebrized query:
 +--CLogicalSelect
@@ -1008,7 +1012,7 @@ Algebrized query:
       |--CScalarIdent "empname" (0)
       +--CScalarConst (3894216960.000)
 ```
-
+### Algebrized preprocessed query
 ```js
 Algebrized preprocessed query:
 +--CLogicalNAryJoin
@@ -1026,6 +1030,7 @@ Algebrized preprocessed query:
       |--CScalarIdent "empname" (0)
       +--CScalarIdent "empname" (9)
 ```
+### Exploration
 ```js
 +--CLogicalInnerJoin
    |--CLogicalSelect
@@ -1042,7 +1047,7 @@ Algebrized preprocessed query:
       |--CScalarIdent "empname" (0)   origin: [Grp:1, GrpExpr:0]
       +--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
 ```
-
+### Implementation
 ```js
 +--CPhysicalInnerHashJoin   cost:-0.500000
    |--CPhysicalFilter   rows:1   width:46  rebinds:1   cost:431.000044   origin: [Grp:8, GrpExpr:1]
@@ -1059,6 +1064,7 @@ Algebrized preprocessed query:
       |--CScalarIdent "empname" (0)   origin: [Grp:1, GrpExpr:0]
       +--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
 ```
+### Optimization
 ```js
 +--CPhysicalMotionGather(master)   rows:1   width:88  rebinds:1   cost:862.000884   origin: [Grp:10, GrpExpr:5]
    +--CPhysicalInnerHashJoin   rows:1   width:88  rebinds:1   cost:862.000759   origin: [Grp:10, GrpExpr:3]
@@ -1077,7 +1083,839 @@ Algebrized preprocessed query:
          |--CScalarIdent "empname" (0)   origin: [Grp:1, GrpExpr:0]
          +--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
 ```
+### Plan DXL
+```xml
+<dxl:Plan Id="0" SpaceSize="0">
+  <dxl:GatherMotion InputSegments="0,1" OutputSegments="-1">
+    <dxl:Properties>
+      <dxl:Cost StartupCost="0" TotalCost="862.000884" Rows="1.000000" Width="28"/>
+    </dxl:Properties>
+    <dxl:ProjList>
+      <dxl:ProjElem ColId="0" Alias="empname">
+        <dxl:Ident ColId="0" ColName="empname" TypeMdid="0.25.1.0"/>
+      </dxl:ProjElem>
+      <dxl:ProjElem ColId="1" Alias="empid">
+        <dxl:Ident ColId="1" ColName="empid" TypeMdid="0.23.1.0"/>
+      </dxl:ProjElem>
+      <dxl:ProjElem ColId="9" Alias="empname">
+        <dxl:Ident ColId="9" ColName="empname" TypeMdid="0.25.1.0"/>
+      </dxl:ProjElem>
+      <dxl:ProjElem ColId="10" Alias="emplocation">
+        <dxl:Ident ColId="10" ColName="emplocation" TypeMdid="0.25.1.0"/>
+      </dxl:ProjElem>
+    </dxl:ProjList>
+    <dxl:Filter/>
+    <dxl:SortingColumnList/>
+    <dxl:HashJoin JoinType="Inner">
+      <dxl:Properties>
+        <dxl:Cost StartupCost="0" TotalCost="862.000759" Rows="1.000000" Width="28"/>
+      </dxl:Properties>
+      <dxl:ProjList>
+        <dxl:ProjElem ColId="0" Alias="empname">
+          <dxl:Ident ColId="0" ColName="empname" TypeMdid="0.25.1.0"/>
+        </dxl:ProjElem>
+        <dxl:ProjElem ColId="1" Alias="empid">
+          <dxl:Ident ColId="1" ColName="empid" TypeMdid="0.23.1.0"/>
+        </dxl:ProjElem>
+        <dxl:ProjElem ColId="9" Alias="empname">
+          <dxl:Ident ColId="9" ColName="empname" TypeMdid="0.25.1.0"/>
+        </dxl:ProjElem>
+        <dxl:ProjElem ColId="10" Alias="emplocation">
+          <dxl:Ident ColId="10" ColName="emplocation" TypeMdid="0.25.1.0"/>
+        </dxl:ProjElem>
+      </dxl:ProjList>
+      <dxl:Filter/>
+      <dxl:JoinFilter/>
+      <dxl:HashCondList>
+        <dxl:Comparison ComparisonOperator="=" OperatorMdid="0.98.1.0">
+          <dxl:Ident ColId="9" ColName="empname" TypeMdid="0.25.1.0"/>
+          <dxl:Ident ColId="0" ColName="empname" TypeMdid="0.25.1.0"/>
+        </dxl:Comparison>
+      </dxl:HashCondList>
+      <dxl:RedistributeMotion InputSegments="0,1" OutputSegments="0,1">
+        <dxl:Properties>
+          <dxl:Cost StartupCost="0" TotalCost="431.000075" Rows="1.000000" Width="16"/>
+        </dxl:Properties>
+        <dxl:ProjList>
+          <dxl:ProjElem ColId="9" Alias="empname">
+            <dxl:Ident ColId="9" ColName="empname" TypeMdid="0.25.1.0"/>
+          </dxl:ProjElem>
+          <dxl:ProjElem ColId="10" Alias="emplocation">
+            <dxl:Ident ColId="10" ColName="emplocation" TypeMdid="0.25.1.0"/>
+          </dxl:ProjElem>
+        </dxl:ProjList>
+        <dxl:Filter/>
+        <dxl:SortingColumnList/>
+        <dxl:HashExprList>
+          <dxl:HashExpr Opfamily="0.1995.1.0">
+            <dxl:Ident ColId="9" ColName="empname" TypeMdid="0.25.1.0"/>
+          </dxl:HashExpr>
+        </dxl:HashExprList>
+        <dxl:TableScan>
+          <dxl:Properties>
+            <dxl:Cost StartupCost="0" TotalCost="431.000044" Rows="1.000000" Width="16"/>
+          </dxl:Properties>
+          <dxl:ProjList>
+            <dxl:ProjElem ColId="9" Alias="empname">
+              <dxl:Ident ColId="9" ColName="empname" TypeMdid="0.25.1.0"/>
+            </dxl:ProjElem>
+            <dxl:ProjElem ColId="10" Alias="emplocation">
+              <dxl:Ident ColId="10" ColName="emplocation" TypeMdid="0.25.1.0"/>
+            </dxl:ProjElem>
+          </dxl:ProjList>
+          <dxl:Filter>
+            <dxl:Comparison ComparisonOperator="=" OperatorMdid="0.98.1.0">
+              <dxl:Ident ColId="9" ColName="empname" TypeMdid="0.25.1.0"/>
+              <dxl:ConstValue TypeMdid="0.25.1.0" Value="AAAACVJhbWJv" LintValue="3894216960"/>
+            </dxl:Comparison>
+          </dxl:Filter>
+          <dxl:TableDescriptor Mdid="0.124176.1.0" TableName="bar">
+            <dxl:Columns>
+              <dxl:Column ColId="9" Attno="1" ColName="empname" TypeMdid="0.25.1.0" ColWidth="8"/>
+              <dxl:Column ColId="10" Attno="2" ColName="emplocation" TypeMdid="0.25.1.0" ColWidth="8"/>
+              <dxl:Column ColId="11" Attno="-1" ColName="ctid" TypeMdid="0.27.1.0" ColWidth="6"/>
+              <dxl:Column ColId="12" Attno="-3" ColName="xmin" TypeMdid="0.28.1.0" ColWidth="4"/>
+              <dxl:Column ColId="13" Attno="-4" ColName="cmin" TypeMdid="0.29.1.0" ColWidth="4"/>
+              <dxl:Column ColId="14" Attno="-5" ColName="xmax" TypeMdid="0.28.1.0" ColWidth="4"/>
+              <dxl:Column ColId="15" Attno="-6" ColName="cmax" TypeMdid="0.29.1.0" ColWidth="4"/>
+              <dxl:Column ColId="16" Attno="-7" ColName="tableoid" TypeMdid="0.26.1.0" ColWidth="4"/>
+              <dxl:Column ColId="17" Attno="-8" ColName="gp_segment_id" TypeMdid="0.23.1.0" ColWidth="4"/>
+            </dxl:Columns>
+          </dxl:TableDescriptor>
+        </dxl:TableScan>
+      </dxl:RedistributeMotion>
+      <dxl:TableScan>
+        <dxl:Properties>
+          <dxl:Cost StartupCost="0" TotalCost="431.000078" Rows="1.000000" Width="12"/>
+        </dxl:Properties>
+        <dxl:ProjList>
+          <dxl:ProjElem ColId="0" Alias="empname">
+            <dxl:Ident ColId="0" ColName="empname" TypeMdid="0.25.1.0"/>
+          </dxl:ProjElem>
+          <dxl:ProjElem ColId="1" Alias="empid">
+            <dxl:Ident ColId="1" ColName="empid" TypeMdid="0.23.1.0"/>
+          </dxl:ProjElem>
+        </dxl:ProjList>
+        <dxl:Filter>
+          <dxl:Comparison ComparisonOperator="=" OperatorMdid="0.98.1.0">
+            <dxl:Ident ColId="0" ColName="empname" TypeMdid="0.25.1.0"/>
+            <dxl:ConstValue TypeMdid="0.25.1.0" Value="AAAACVJhbWJv" LintValue="3894216960"/>
+          </dxl:Comparison>
+        </dxl:Filter>
+        <dxl:TableDescriptor Mdid="0.124170.1.0" TableName="foo">
+          <dxl:Columns>
+            <dxl:Column ColId="0" Attno="1" ColName="empname" TypeMdid="0.25.1.0" ColWidth="8"/>
+            <dxl:Column ColId="1" Attno="2" ColName="empid" TypeMdid="0.23.1.0" ColWidth="4"/>
+            <dxl:Column ColId="2" Attno="-1" ColName="ctid" TypeMdid="0.27.1.0" ColWidth="6"/>
+            <dxl:Column ColId="3" Attno="-3" ColName="xmin" TypeMdid="0.28.1.0" ColWidth="4"/>
+            <dxl:Column ColId="4" Attno="-4" ColName="cmin" TypeMdid="0.29.1.0" ColWidth="4"/>
+            <dxl:Column ColId="5" Attno="-5" ColName="xmax" TypeMdid="0.28.1.0" ColWidth="4"/>
+            <dxl:Column ColId="6" Attno="-6" ColName="cmax" TypeMdid="0.29.1.0" ColWidth="4"/>
+            <dxl:Column ColId="7" Attno="-7" ColName="tableoid" TypeMdid="0.26.1.0" ColWidth="4"/>
+            <dxl:Column ColId="8" Attno="-8" ColName="gp_segment_id" TypeMdid="0.23.1.0" ColWidth="4"/>
+          </dxl:Columns>
+        </dxl:TableDescriptor>
+      </dxl:TableScan>
+    </dxl:HashJoin>
+  </dxl:GatherMotion>
+</dxl:Plan>
+```
+### Planned Statement
+```js
+plan:
+DETAIL:     {PLANNEDSTMT
+   :commandType 1
+   :planGen 1
+   :queryId 0
+   :hasReturning false
+   :hasModifyingCTE false
+   :canSetTag true
+   :transientPlan false
+   :oneoffPlan false
+   :simplyUpdatable false
+   :planTree
+      {MOTION
+      :motionID 2
+      :motionType 1
+      :sendSorted false
+      :hashExprs <>
+      :hashFuncs
+      :isBroadcast 0
+      :numSortCols 0
+      :sortColIdx
+      :sortOperators
+      :collations
+      :segidColIdx 0
+      :plan_node_id 1
+      :startup_cost 0.00
+      :total_cost 862.00
+      :plan_rows 1
+      :plan_width 28
+      :targetlist (
+         {TARGETENTRY
+         :expr
+            {VAR
+            :varno 65001
+            :varattno 1
+            :vartype 25
+            :vartypmod -1
+            :varcollid 100
+            :varlevelsup 0
+            :varnoold 2
+            :varoattno 1
+            :location -1
+            }
+         :resno 1
+         :resname empname
+         :ressortgroupref 0
+         :resorigtbl 0
+         :resorigcol 0
+         :resjunk false
+         }
+         {TARGETENTRY
+         :expr
+            {VAR
+            :varno 65001
+            :varattno 2
+            :vartype 23
+            :vartypmod -1
+            :varcollid 0
+            :varlevelsup 0
+            :varnoold 2
+            :varoattno 2
+            :location -1
+            }
+         :resno 2
+         :resname empid
+         :ressortgroupref 0
+         :resorigtbl 0
+         :resorigcol 0
+         :resjunk false
+         }
+         {TARGETENTRY
+         :expr
+            {VAR
+            :varno 65001
+            :varattno 3
+            :vartype 25
+            :vartypmod -1
+            :varcollid 100
+            :varlevelsup 0
+            :varnoold 1
+            :varoattno 1
+            :location -1
+            }
+         :resno 3
+         :resname empname
+         :ressortgroupref 0
+         :resorigtbl 124176
+         :resorigcol 1
+         :resjunk false
+         }
+         {TARGETENTRY
+         :expr
+            {VAR
+            :varno 65001
+            :varattno 4
+            :vartype 25
+            :vartypmod -1
+            :varcollid 100
+            :varlevelsup 0
+            :varnoold 1
+            :varoattno 2
+            :location -1
+            }
+         :resno 4
+         :resname emplocation
+         :ressortgroupref 0
+         :resorigtbl 124176
+         :resorigcol 2
+         :resjunk false
+         }
+      )
+      :qual <>
+      :extParam (b)
+      :allParam (b)
+      :flow <>
+      :dispatch 2
+      :nMotionNodes 2
+      :nInitPlans 0
+      :sliceTable <>
+      :lefttree
+         {HASHJOIN
+         :plan_node_id 2
+         :startup_cost 0.00
+         :total_cost 862.00
+         :plan_rows 1
+         :plan_width 28
+         :targetlist (
+            {TARGETENTRY
+            :expr
+               {VAR
+               :varno 65000
+               :varattno 1
+               :vartype 25
+               :vartypmod -1
+               :varcollid 100
+               :varlevelsup 0
+               :varnoold 2
+               :varoattno 1
+               :location -1
+               }
+            :resno 1
+            :resname empname
+            :ressortgroupref 0
+            :resorigtbl 0
+            :resorigcol 0
+            :resjunk false
+            }
+            {TARGETENTRY
+            :expr
+               {VAR
+               :varno 65000
+               :varattno 2
+               :vartype 23
+               :vartypmod -1
+               :varcollid 0
+               :varlevelsup 0
+               :varnoold 2
+               :varoattno 2
+               :location -1
+               }
+            :resno 2
+            :resname empid
+            :ressortgroupref 0
+            :resorigtbl 0
+            :resorigcol 0
+            :resjunk false
+            }
+            {TARGETENTRY
+            :expr
+               {VAR
+               :varno 65001
+               :varattno 1
+               :vartype 25
+               :vartypmod -1
+               :varcollid 100
+               :varlevelsup 0
+               :varnoold 1
+               :varoattno 1
+               :location -1
+               }
+            :resno 3
+            :resname empname
+            :ressortgroupref 0
+            :resorigtbl 124176
+            :resorigcol 1
+            :resjunk false
+            }
+            {TARGETENTRY
+            :expr
+               {VAR
+               :varno 65001
+               :varattno 2
+               :vartype 25
+               :vartypmod -1
+               :varcollid 100
+               :varlevelsup 0
+               :varnoold 1
+               :varoattno 2
+               :location -1
+               }
+            :resno 4
+            :resname emplocation
+            :ressortgroupref 0
+            :resorigtbl 124176
+            :resorigcol 2
+            :resjunk false
+            }
+         )
+         :qual <>
+         :extParam (b)
+         :allParam (b)
+         :flow
+            {FLOW
+            :flotype 0
+            :req_move 0
+            :locustype 0
+            :segindex 0
+            :numsegments 1
+            :hashExprs <>
+            :hashOpfamilies <>
+            :flow_before_req_move <>
+            }
+         :dispatch 0
+         :nMotionNodes 1
+         :nInitPlans 0
+         :sliceTable <>
+         :lefttree
+            {MOTION
+            :motionID 1
+            :motionType 0
+            :sendSorted false
+            :hashExprs (
+               {VAR
+               :varno 65001
+               :varattno 1
+               :vartype 25
+               :vartypmod -1
+               :varcollid 100
+               :varlevelsup 0
+               :varnoold 1
+               :varoattno 1
+               :location -1
+               }
+            )
+            :hashFuncs 400
+            :isBroadcast 0
+            :numSortCols 0
+            :sortColIdx
+            :sortOperators
+            :collations
+            :segidColIdx 0
+            :plan_node_id 3
+            :startup_cost 0.00
+            :total_cost 431.00
+            :plan_rows 1
+            :plan_width 16
+            :targetlist (
+               {TARGETENTRY
+               :expr
+                  {VAR
+                  :varno 65001
+                  :varattno 1
+                  :vartype 25
+                  :vartypmod -1
+                  :varcollid 100
+                  :varlevelsup 0
+                  :varnoold 1
+                  :varoattno 1
+                  :location -1
+                  }
+               :resno 1
+               :resname empname
+               :ressortgroupref 0
+               :resorigtbl 124176
+               :resorigcol 1
+               :resjunk false
+               }
+               {TARGETENTRY
+               :expr
+                  {VAR
+                  :varno 65001
+                  :varattno 2
+                  :vartype 25
+                  :vartypmod -1
+                  :varcollid 100
+                  :varlevelsup 0
+                  :varnoold 1
+                  :varoattno 2
+                  :location -1
+                  }
+               :resno 2
+               :resname emplocation
+               :ressortgroupref 0
+               :resorigtbl 124176
+               :resorigcol 2
+               :resjunk false
+               }
+            )
+            :qual <>
+            :extParam (b)
+            :allParam (b)
+            :flow <>
+            :dispatch 0
+            :nMotionNodes 1
+            :nInitPlans 0
+            :sliceTable <>
+            :lefttree
+               {SEQSCAN
+               :plan_node_id 4
+               :startup_cost 0.00
+               :total_cost 431.00
+               :plan_rows 1
+               :plan_width 16
+               :targetlist (
+                  {TARGETENTRY
+                  :expr
+                     {VAR
+                     :varno 1
+                     :varattno 1
+                     :vartype 25
+                     :vartypmod -1
+                     :varcollid 100
+                     :varlevelsup 0
+                     :varnoold 1
+                     :varoattno 1
+                     :location -1
+                     }
+                  :resno 1
+                  :resname empname
+                  :ressortgroupref 0
+                  :resorigtbl 124176
+                  :resorigcol 1
+                  :resjunk false
+                  }
+                  {TARGETENTRY
+                  :expr
+                     {VAR
+                     :varno 1
+                     :varattno 2
+                     :vartype 25
+                     :vartypmod -1
+                     :varcollid 100
+                     :varlevelsup 0
+                     :varnoold 1
+                     :varoattno 2
+                     :location -1
+                     }
+                  :resno 2
+                  :resname emplocation
+                  :ressortgroupref 0
+                  :resorigtbl 124176
+                  :resorigcol 2
+                  :resjunk false
+                  }
+               )
+               :qual (
+                  {OPEXPR
+                  :opno 98
+                  :opfuncid 67
+                  :opresulttype 16
+                  :opretset false
+                  :opcollid 0
+                  :inputcollid 100
+                  :args (
+                     {VAR
+                     :varno 1
+                     :varattno 1
+                     :vartype 25
+                     :vartypmod -1
+                     :varcollid 100
+                     :varlevelsup 0
+                     :varnoold 1
+                     :varoattno 1
+                     :location -1
+                     }
+                     {CONST
+                     :consttype 25
+                     :consttypmod -1
+                     :constcollid 100
+                     :constlen -1
+                     :constbyval false
+                     :constisnull false
+                     :location 0
+                     :constvalue 9 [ 0 0 0 9 82 97 109 98 111 ]
+                     }
+                  )
+                  :location 0
+                  }
+               )
+               :extParam (b)
+               :allParam (b)
+               :flow
+                  {FLOW
+                  :flotype 0
+                  :req_move 0
+                  :locustype 0
+                  :segindex 0
+                  :numsegments 0
+                  :hashExprs <>
+                  :hashOpfamilies <>
+                  :flow_before_req_move <>
+                  }
+               :dispatch 0
+               :nMotionNodes 0
+               :nInitPlans 0
+               :sliceTable <>
+               :lefttree <>
+               :righttree <>
+               :initPlan <>
+               :operatorMemKB 0
+               :scanrelid 1
+               }
+            :righttree <>
+            :initPlan <>
+            :operatorMemKB 0
+            }
+         :righttree
+            {HASH
+            :plan_node_id 5
+            :startup_cost 431.00
+            :total_cost 431.00
+            :plan_rows 1
+            :plan_width 12
+            :targetlist (
+               {TARGETENTRY
+               :expr
+                  {VAR
+                  :varno 65001
+                  :varattno 1
+                  :vartype 25
+                  :vartypmod -1
+                  :varcollid 100
+                  :varlevelsup 0
+                  :varnoold 2
+                  :varoattno 1
+                  :location -1
+                  }
+               :resno 1
+               :resname empname
+               :ressortgroupref 0
+               :resorigtbl 0
+               :resorigcol 0
+               :resjunk false
+               }
+               {TARGETENTRY
+               :expr
+                  {VAR
+                  :varno 65001
+                  :varattno 2
+                  :vartype 23
+                  :vartypmod -1
+                  :varcollid 0
+                  :varlevelsup 0
+                  :varnoold 2
+                  :varoattno 2
+                  :location -1
+                  }
+               :resno 2
+               :resname empid
+               :ressortgroupref 0
+               :resorigtbl 0
+               :resorigcol 0
+               :resjunk false
+               }
+            )
+            :qual <>
+            :extParam (b)
+            :allParam (b)
+            :flow <>
+            :dispatch 0
+            :nMotionNodes 0
+            :nInitPlans 0
+            :sliceTable <>
+            :lefttree
+               {SEQSCAN
+               :plan_node_id 6
+               :startup_cost 0.00
+               :total_cost 431.00
+               :plan_rows 1
+               :plan_width 12
+               :targetlist (
+                  {TARGETENTRY
+                  :expr
+                     {VAR
+                     :varno 2
+                     :varattno 1
+                     :vartype 25
+                     :vartypmod -1
+                     :varcollid 100
+                     :varlevelsup 0
+                     :varnoold 2
+                     :varoattno 1
+                     :location -1
+                     }
+                  :resno 1
+                  :resname empname
+                  :ressortgroupref 0
+                  :resorigtbl 124170
+                  :resorigcol 1
+                  :resjunk false
+                  }
+                  {TARGETENTRY
+                  :expr
+                     {VAR
+                     :varno 2
+                     :varattno 2
+                     :vartype 23
+                     :vartypmod -1
+                     :varcollid 0
+                     :varlevelsup 0
+                     :varnoold 2
+                     :varoattno 2
+                     :location -1
+                     }
+                  :resno 2
+                  :resname empid
+                  :ressortgroupref 0
+                  :resorigtbl 124170
+                  :resorigcol 2
+                  :resjunk false
+                  }
+               )
+               :qual (
+                  {OPEXPR
+                  :opno 98
+                  :opfuncid 67
+                  :opresulttype 16
+                  :opretset false
+                  :opcollid 0
+                  :inputcollid 100
+                  :args (
+                     {VAR
+                     :varno 2
+                     :varattno 1
+                     :vartype 25
+                     :vartypmod -1
+                     :varcollid 100
+                     :varlevelsup 0
+                     :varnoold 2
+                     :varoattno 1
+                     :location -1
+                     }
+                     {CONST
+                     :consttype 25
+                     :consttypmod -1
+                     :constcollid 100
+                     :constlen -1
+                     :constbyval false
+                     :constisnull false
+                     :location 0
+                     :constvalue 9 [ 0 0 0 9 82 97 109 98 111 ]
+                     }
+                  )
+                  :location 0
+                  }
+               )
+               :extParam (b)
+               :allParam (b)
+               :flow <>
+               :dispatch 0
+               :nMotionNodes 0
+               :nInitPlans 0
+               :sliceTable <>
+               :lefttree <>
+               :righttree <>
+               :initPlan <>
+               :operatorMemKB 0
+               :scanrelid 2
+               }
+            :righttree <>
+            :initPlan <>
+            :operatorMemKB 0
+            :skewTable 0
+            :skewColumn 0
+            :skewInherit false
+            :skewColType 0
+            :skewColTypmod 0
+            :rescannable false
+            }
+         :initPlan <>
+         :operatorMemKB 0
+         :prefetch_inner true
+         :prefetch_joinqual false
+         :prefetch_qual false
+         :jointype 0
+         :joinqual <>
+         :hashclauses (
+            {OPEXPR
+            :opno 98
+            :opfuncid 67
+            :opresulttype 16
+            :opretset false
+            :opcollid 0
+            :inputcollid 100
+            :args (
+               {VAR
+               :varno 65001
+               :varattno 1
+               :vartype 25
+               :vartypmod -1
+               :varcollid 100
+               :varlevelsup 0
+               :varnoold 1
+               :varoattno 1
+               :location -1
+               }
+               {VAR
+               :varno 65000
+               :varattno 1
+               :vartype 25
+               :vartypmod -1
+               :varcollid 100
+               :varlevelsup 0
+               :varnoold 2
+               :varoattno 1
+               :location -1
+               }
+            )
+            :location 0
+            }
+         )
+         :hashqualclauses <>
+         }
+      :righttree <>
+      :initPlan <>
+      :operatorMemKB 0
+      }
+   :rtable (
+      {RTE
+      :alias <>
+      :eref
+         {ALIAS
+         :aliasname bar
+         :colnames ("empname" "emplocation")
+         }
+      :rtekind 0
+      :relid 124176
+      :relkind 000
+      :lateral false
+      :inh false
+      :inFromCl true
+      :requiredPerms 2
+      :checkAsUser 0
+      :selectedCols (b)
+      :modifiedCols (b)
+      :forceDistRandom false
+      :securityQuals <>
+      }
+      {RTE
+      :alias <>
+      :eref
+         {ALIAS
+         :aliasname foo
+         :colnames ("empname" "empid")
+         }
+      :rtekind 0
+      :relid 124170
+      :relkind 000
+      :lateral false
+      :inh false
+      :inFromCl true
+      :requiredPerms 2
+      :checkAsUser 0
+      :selectedCols (b)
+      :modifiedCols (b)
+      :forceDistRandom false
+      :securityQuals <>
+      }
+   )
+   :resultRelations <>
+   :utilityStmt <>
+   :subplans <>
+   :rewindPlanIDs (b)
+   :result_partitions <>
+   :result_aosegnos <>
+   :queryPartOids <>
+   :queryPartsMetadata <>
+   :numSelectorsPerScanId <>
+   :rowMarks <>
+   :relationOids (o 124176 124170 124170 124176)
+   :invalItems <>
+   :nParamExec 0
+   :nMotionNodes 2
+   :nInitPlans 0
+   :intoPolicy <>
+   :query_mem 0
+   :intoClause <>
+   :copyIntoClause <>
+   :refreshClause <>
+   :metricsQueryType 0
+   }
+```
 
+### Planned Statement (Printed by Explain)
 ```sql
                                            QUERY PLAN
 -------------------------------------------------------------------------------------------------
