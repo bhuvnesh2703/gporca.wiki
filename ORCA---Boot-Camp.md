@@ -280,7 +280,7 @@ DETAIL:  Feature not supported: Queries on master-only tables
 * **Master** dispatches the plan to the Greenplum Segments (QE, i.e. Query Executor).
 * All QE run the same plan.
 
-# Diagrammatic Query Flow showing Parsing, Query Optimization, Query Dispatch & Query Execution
+# MPP Query Flow (Master -> Segments) showing location of Parsing, Query Optimization, Query Dispatch & Query Execution
 
 [[images/QueryParserImage_QueryFlow.png]]
 
@@ -290,19 +290,6 @@ DETAIL:  Feature not supported: Queries on master-only tables
 
 [[images/QueryExecutorImage_QueryFlow.png]]
 
-``` 
-  Parse Tree -> 
-     Rewritten Parse Tree -> 
-          Query DXL -> 
-               Algebrized Query -> 
-                    Preprocessed Algebrized Query -> 
-                         Logical Tree (Exploration) -> 
-                              Physical Tree (Implementation) ->
-                                   Physical Tree (Optimization) ->
-                                      Plan DXL ->
-                                          Planned Statement
-                                              -> Plan
-```
 # ORCA - Query Life Cycle
 
 [[images/QueryLifeEndToEndORCA.jpg]]
