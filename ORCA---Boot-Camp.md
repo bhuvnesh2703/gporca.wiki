@@ -350,7 +350,7 @@ The SQL is equivalent to the Parse Tree, just converted into a QUERY Node. In or
 ```sql
 set debug_print_parse=on;
 set client_min_messages=log;
-EXPLAIN SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';
+SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';
 ```
 ```js
 parse tree:
