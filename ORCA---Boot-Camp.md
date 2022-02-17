@@ -194,7 +194,7 @@ https://www.postgresql.org/docs/current/using-explain.html
 2. Find out in which file enum T_SeqScan defined
 3. What are the other enums which has Scan in them (T_xxxxScan) in Plan nodes
 4. Try out few setups and queries which uses Index Scan, Bitmap Scan, External Scan, etc.
-5. What is the difference between EXPLAIN and EXPLAIN ANALYZE
+5. What is the difference between EXPLAIN and EXPLAIN ANALYZE? What more information does EXPLAIN ANALYZE show?
 
 # What is a high level flow for a query?
 
@@ -666,11 +666,25 @@ DETAIL:     {QUERY
 ```
 
 ### Exercise:
-1) What are the input parameters to the function `exec_simple_query`? Print them.
-2) Find out the methods used to parse and rewrite the query?
-3) What is a `:commandType 1`? What are the different values for it?
-4) Write some queries which fails during Parsing?
-5) Analyze parse tree for `SELECT FOO.empName FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';` and identify the differences and why?
+1) What are the input parameters to the function `exec_simple_query`? Print them. (Ex: In LLDB you could do : p variable_name)
+2) What is `nodeToString` function used for, what all nodes can you print using it? (Ex: In LLDB / GDB you could use it like: p nodeToString(parsetree_list))
+   * If the content printed is lengthy, it may be trimmed, you set the following parameter for lldb
+      ```lldb
+           setting set target.max-string-summary-length 10000
+      ```
+      Put it in `~/.lldbinit` so that you don't have to set it every time.
+3) Navigate and understand the methods used to parse and rewrite the query?
+4) What is a `:commandType 1`? What are the different values for it?
+5) Write some queries which fails during Parsing?
+6) Analyze parse tree for `SELECT FOO.empName FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';` and identify the differences with the original query and rationale behind them?
+7) What is `:resjunk`, `:vartype`, `:opno`, `:opresulttype` in the parse tree?
+8) Play with queries using sort operation (i.e order by column) to see what members in the QUERY node are populated and understand them.
+9) Play with queries using limit operation (i.e limit <number>) to see what members in the QUERY node are populated and understand them.
+10) Write queries on the catalog table hinted below and see how you could correlate the information in the parse tree for the below entries
+    1) `:relid 124176` -> `Relation: pg_class, Column: oid`
+    2) `:vartype 25` -> `Relation: pg_type, Column oid`
+    3) `:opfuncid 67` -> `Relation: pg_proc, Column oid`
+    4) `:opno 98` -> `Relation: pg_operator, Column oid`
 ### (2) Rewritten Parse Tree
 * There is no difference in `Parse Tree` and `Rewritten Parse Tree` in this particular case
 
