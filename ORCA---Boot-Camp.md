@@ -290,7 +290,20 @@ DETAIL:  Feature not supported: Queries on master-only tables
 
 [[images/QueryExecutorImage_QueryFlow.png]]
 
-# 
+``` 
+  Parse Tree -> 
+     Rewritten Parse Tree -> 
+          Query DXL -> 
+               Algebrized Query -> 
+                    Preprocessed Algebrized Query -> 
+                         Logical Tree (Exploration) -> 
+                              Physical Tree (Implementation) ->
+                                   Physical Tree (Optimization) ->
+                                      Plan DXL ->
+                                          Planned Statement
+                                              -> Plan
+```
+
 
 ```sql
 CREATE TABLE FOO (empName text, empId int) DISTRIBUTED BY (empName);
@@ -298,35 +311,785 @@ CREATE TABLE BAR (empName text, empLocation text) DISTRIBTUED RANDOMLY;
 ```
 
 ```sql
-EXPLAIN SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName;
+EXPLAIN SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';
 ```
 
+Parse Tree
+```json
+parse tree:
+DETAIL:     {QUERY
+   :commandType 1
+   :querySource 0
+   :canSetTag true
+   :utilityStmt <>
+   :resultRelation 0
+   :hasAggs false
+   :hasWindowFuncs false
+   :hasSubLinks false
+   :hasDynamicFunctions false
+   :hasFuncsWithExecRestrictions false
+   :hasDistinctOn false
+   :hasRecursive false
+   :hasModifyingCTE false
+   :hasForUpdate false
+   :cteList <>
+   :rtable (
+      {RTE
+      :alias <>
+      :eref
+         {ALIAS
+         :aliasname foo
+         :colnames ("empname" "empid")
+         }
+      :rtekind 0
+      :relid 124170
+      :relkind r
+      :lateral false
+      :inh true
+      :inFromCl true
+      :requiredPerms 2
+      :checkAsUser 0
+      :selectedCols (b 10 11)
+      :modifiedCols (b)
+      :forceDistRandom false
+      :securityQuals <>
+      }
+      {RTE
+      :alias <>
+      :eref
+         {ALIAS
+         :aliasname bar
+         :colnames ("empname" "emplocation")
+         }
+      :rtekind 0
+      :relid 124176
+      :relkind r
+      :lateral false
+      :inh true
+      :inFromCl true
+      :requiredPerms 2
+      :checkAsUser 0
+      :selectedCols (b 10 11)
+      :modifiedCols (b)
+      :forceDistRandom false
+      :securityQuals <>
+      }
+      {RTE
+      :alias <>
+      :eref
+         {ALIAS
+         :aliasname unnamed_join
+         :colnames ("empname" "empid" "empname" "emplocation")
+         }
+      :rtekind 2
+      :jointype 0
+      :joinaliasvars (
+         {VAR
+         :varno 1
+         :varattno 1
+         :vartype 25
+         :vartypmod -1
+         :varcollid 100
+         :varlevelsup 0
+         :varnoold 1
+         :varoattno 1
+         :location -1
+         }
+         {VAR
+         :varno 1
+         :varattno 2
+         :vartype 23
+         :vartypmod -1
+         :varcollid 0
+         :varlevelsup 0
+         :varnoold 1
+         :varoattno 2
+         :location -1
+         }
+         {VAR
+         :varno 2
+         :varattno 1
+         :vartype 25
+         :vartypmod -1
+         :varcollid 100
+         :varlevelsup 0
+         :varnoold 2
+         :varoattno 1
+         :location -1
+         }
+         {VAR
+         :varno 2
+         :varattno 2
+         :vartype 25
+         :vartypmod -1
+         :varcollid 100
+         :varlevelsup 0
+         :varnoold 2
+         :varoattno 2
+         :location -1
+         }
+      )
+      :lateral false
+      :inh false
+      :inFromCl true
+      :requiredPerms 2
+      :checkAsUser 0
+      :selectedCols (b)
+      :modifiedCols (b)
+      :forceDistRandom false
+      :securityQuals <>
+      }
+   )
+   :jointree
+      {FROMEXPR
+      :fromlist (
+         {JOINEXPR
+         :jointype 0
+         :isNatural false
+         :larg
+            {RANGETBLREF
+            :rtindex 1
+            }
+         :rarg
+            {RANGETBLREF
+            :rtindex 2
+            }
+         :usingClause <>
+         :quals
+            {OPEXPR
+            :opno 98
+            :opfuncid 67
+            :opresulttype 16
+            :opretset false
+            :opcollid 0
+            :inputcollid 100
+            :args (
+               {VAR
+               :varno 1
+               :varattno 1
+               :vartype 25
+               :vartypmod -1
+               :varcollid 100
+               :varlevelsup 0
+               :varnoold 1
+               :varoattno 1
+               :location 36
+               }
+               {VAR
+               :varno 2
+               :varattno 1
+               :vartype 25
+               :vartypmod -1
+               :varcollid 100
+               :varlevelsup 0
+               :varnoold 2
+               :varoattno 1
+               :location 48
+               }
+            )
+            :location 47
+            }
+         :alias <>
+         :rtindex 3
+         }
+      )
+      :quals
+         {OPEXPR
+         :opno 98
+         :opfuncid 67
+         :opresulttype 16
+         :opretset false
+         :opcollid 0
+         :inputcollid 100
+         :args (
+            {VAR
+            :varno 1
+            :varattno 1
+            :vartype 25
+            :vartypmod -1
+            :varcollid 100
+            :varlevelsup 0
+            :varnoold 1
+            :varoattno 1
+            :location 66
+            }
+            {CONST
+            :consttype 25
+            :consttypmod -1
+            :constcollid 100
+            :constlen -1
+            :constbyval false
+            :constisnull false
+            :location 78
+            :constvalue 9 [ 0 0 0 9 82 97 109 98 111 ]
+            }
+         )
+         :location 77
+         }
+      }
+   :targetList (
+      {TARGETENTRY
+      :expr
+         {VAR
+         :varno 3
+         :varattno 1
+         :vartype 25
+         :vartypmod -1
+         :varcollid 100
+         :varlevelsup 0
+         :varnoold 3
+         :varoattno 1
+         :location 7
+         }
+      :resno 1
+      :resname empname
+      :ressortgroupref 0
+      :resorigtbl 124170
+      :resorigcol 1
+      :resjunk false
+      }
+      {TARGETENTRY
+      :expr
+         {VAR
+         :varno 3
+         :varattno 2
+         :vartype 23
+         :vartypmod -1
+         :varcollid 0
+         :varlevelsup 0
+         :varnoold 3
+         :varoattno 2
+         :location 7
+         }
+      :resno 2
+      :resname empid
+      :ressortgroupref 0
+      :resorigtbl 124170
+      :resorigcol 2
+      :resjunk false
+      }
+      {TARGETENTRY
+      :expr
+         {VAR
+         :varno 3
+         :varattno 3
+         :vartype 25
+         :vartypmod -1
+         :varcollid 100
+         :varlevelsup 0
+         :varnoold 3
+         :varoattno 3
+         :location 7
+         }
+      :resno 3
+      :resname empname
+      :ressortgroupref 0
+      :resorigtbl 124176
+      :resorigcol 1
+      :resjunk false
+      }
+      {TARGETENTRY
+      :expr
+         {VAR
+         :varno 3
+         :varattno 4
+         :vartype 25
+         :vartypmod -1
+         :varcollid 100
+         :varlevelsup 0
+         :varnoold 3
+         :varoattno 4
+         :location 7
+         }
+      :resno 4
+      :resname emplocation
+      :ressortgroupref 0
+      :resorigtbl 124176
+      :resorigcol 2
+      :resjunk false
+      }
+   )
+   :withCheckOptions <>
+   :returningList <>
+   :groupClause <>
+   :havingQual <>
+   :windowClause <>
+   :distinctClause <>
+   :sortClause <>
+   :scatterClause <>
+   :isTableValueSelect false
+   :limitOffset <>
+   :limitCount <>
+   :rowMarks <>
+   :setOperations <>
+   :constraintDeps <>
+   :parentStmtType false
+   }
+```
 
-| Parse Tree      | Rewritten Parse Tree
-| :----------- | :----------- |
-|<pre>parse tree:<br> DETAIL:     {QUERY<br> :commandType 1<br> :querySource 0<br> :canSetTag true<br> :utilityStmt <><br> :resultRelation 0<br> :hasAggs false<br> :hasWindowFuncs false<br> :hasSubLinks false<br> :hasDynamicFunctions false<br> :hasFuncsWithExecRestrictions false<br> :hasDistinctOn false<br> :hasRecursive false<br> :hasModifyingCTE false<br> :hasForUpdate false<br> :cteList <><br> :rtable (<br> {RTE<br> :alias <><br> :eref<br> {ALIAS<br> :aliasname foo<br> :colnames ("empname" "empid")<br> }<br> :rtekind 0<br> :relid 124170<br> :relkind r<br> :lateral false<br> :inh true<br> :inFromCl true<br> :requiredPerms 2<br> :checkAsUser 0<br> :selectedCols (b 10 11)<br> :modifiedCols (b)<br> :forceDistRandom false<br> :securityQuals <><br> }<br> {RTE<br> :alias <><br> :eref<br> {ALIAS<br> :aliasname bar<br> :colnames ("empname" "emplocation")<br> }<br> :rtekind 0<br> :relid 124176<br> :relkind r<br> :lateral false<br> :inh true<br> :inFromCl true<br> :requiredPerms 2<br> :checkAsUser 0<br> :selectedCols (b 10 11)<br> :modifiedCols (b)<br> :forceDistRandom false<br> :securityQuals <><br> }<br> {RTE<br> :alias <><br> :eref<br> {ALIAS<br> :aliasname unnamed_join<br> :colnames ("empname" "empid" "empname" "emplocation")<br> }<br> :rtekind 2<br> :jointype 0<br> :joinaliasvars (<br> {VAR<br> :varno 1<br> :varattno 1<br> :vartype 25<br> :vartypmod -1<br> :varcollid 100<br> :varlevelsup 0<br> :varnoold 1<br> :varoattno 1<br> :location -1<br> }<br> {VAR<br> :varno 1<br> :varattno 2<br> :vartype 23<br> :vartypmod -1<br> :varcollid 0<br> :varlevelsup 0<br> :varnoold 1<br> :varoattno 2<br> :location -1<br> }<br> {VAR<br> :varno 2<br> :varattno 1<br> :vartype 25<br> :vartypmod -1<br> :varcollid 100<br> :varlevelsup 0<br> :varnoold 2<br> :varoattno 1<br> :location -1<br> }<br> {VAR<br> :varno 2<br> :varattno 2<br> :vartype 25<br> :vartypmod -1<br> :varcollid 100<br> :varlevelsup 0<br> :varnoold 2<br> :varoattno 2<br> :location -1<br> }<br>)<br> :lateral false<br> :inh false<br> :inFromCl true<br> :requiredPerms 2<br> :checkAsUser 0<br> :selectedCols (b)<br> :modifiedCols (b)<br> :forceDistRandom false<br> :securityQuals <><br> }<br>)<br> :jointree<br> {FROMEXPR<br> :fromlist (<br> {JOINEXPR<br> :jointype 0<br> :isNatural false<br> :larg<br> {RANGETBLREF<br> :rtindex 1<br> }<br> :rarg<br> {RANGETBLREF<br> :rtindex 2<br> }<br> :usingClause <><br> :quals<br> {OPEXPR<br> :opno 98<br> :opfuncid 67<br> :opresulttype 16<br> :opretset false<br> :opcollid 0<br> :inputcollid 100<br> :args (<br> {VAR<br> :varno 1<br> :varattno 1<br> :vartype 25<br> :vartypmod -1<br> :varcollid 100<br> :varlevelsup 0<br> :varnoold 1<br> :varoattno 1<br> :location 36<br> }<br> {VAR<br> :varno 2<br> :varattno 1<br> :vartype 25<br> :vartypmod -1<br> :varcollid 100<br> :varlevelsup 0<br> :varnoold 2<br> :varoattno 1<br> :location 48<br> }<br>)<br> :location 47<br> }<br> :alias <><br> :rtindex 3<br> }<br>)<br> :quals <><br> }<br> :targetList (<br> {TARGETENTRY<br> :expr<br> {VAR<br> :varno 3<br> :varattno 1<br> :vartype 25<br> :vartypmod -1<br> :varcollid 100<br> :varlevelsup 0<br> :varnoold 3<br> :varoattno 1<br> :location 7<br> }<br> :resno 1<br> :resname empname<br> :ressortgroupref 0<br> :resorigtbl 124170<br> :resorigcol 1<br> :resjunk false<br> }<br> {TARGETENTRY<br> :expr<br> {VAR<br> :varno 3<br> :varattno 2<br> :vartype 23<br> :vartypmod -1<br> :varcollid 0<br> :varlevelsup 0<br> :varnoold 3<br> :varoattno 2<br> :location 7<br> }<br> :resno 2<br> :resname empid<br> :ressortgroupref 0<br> :resorigtbl 124170<br> :resorigcol 2<br> :resjunk false<br> }<br> {TARGETENTRY<br> :expr<br> {VAR<br> :varno 3<br> :varattno 3<br> :vartype 25<br> :vartypmod -1<br> :varcollid 100<br> :varlevelsup 0<br> :varnoold 3<br> :varoattno 3<br> :location 7<br> }<br> :resno 3<br> :resname empname<br> :ressortgroupref 0<br> :resorigtbl 124176<br> :resorigcol 1<br> :resjunk false<br> }<br> {TARGETENTRY<br> :expr<br> {VAR<br> :varno 3<br> :varattno 4<br> :vartype 25<br> :vartypmod -1<br> :varcollid 100<br> :varlevelsup 0<br> :varnoold 3<br> :varoattno 4<br> :location 7<br> }<br> :resno 4<br> :resname emplocation<br> :ressortgroupref 0<br> :resorigtbl 124176<br> :resorigcol 2<br> :resjunk false<br> }<br>)<br> :withCheckOptions <><br> :returningList <><br> :groupClause <><br> :havingQual <><br> :windowClause <><br> :distinctClause <><br> :sortClause <><br> :scatterClause <><br> :isTableValueSelect false<br> :limitOffset <><br> :limitCount <><br> :rowMarks <><br> :setOperations <><br> :constraintDeps <><br> :parentStmtType false<br> }</pre><br>|<pre>rewritten parse tree:<br> DETAIL:  (<br> {QUERY<br> :commandType 1<br> :querySource 0<br> :canSetTag true<br> :utilityStmt <><br> :resultRelation 0<br> :hasAggs false<br> :hasWindowFuncs false<br> :hasSubLinks false<br> :hasDynamicFunctions false<br> :hasFuncsWithExecRestrictions false<br> :hasDistinctOn false<br> :hasRecursive false<br> :hasModifyingCTE false<br> :hasForUpdate false<br> :cteList <><br> :rtable (<br> {RTE<br> :alias <><br> :eref<br> {ALIAS<br> :aliasname foo<br> :colnames ("empname" "empid")<br> }<br> :rtekind 0<br> :relid 124170<br> :relkind r<br> :lateral false<br> :inh true<br> :inFromCl true<br> :requiredPerms 2<br> :checkAsUser 0<br> :selectedCols (b 10 11)<br> :modifiedCols (b)<br> :forceDistRandom false<br> :securityQuals <><br> }<br> {RTE<br> :alias <><br> :eref<br> {ALIAS<br> :aliasname bar<br> :colnames ("empname" "emplocation")<br> }<br> :rtekind 0<br> :relid 124176<br> :relkind r<br> :lateral false<br> :inh true<br> :inFromCl true<br> :requiredPerms 2<br> :checkAsUser 0<br> :selectedCols (b 10 11)<br> :modifiedCols (b)<br> :forceDistRandom false<br> :securityQuals <><br> }<br> {RTE<br> :alias <><br> :eref<br> {ALIAS<br> :aliasname unnamed_join<br> :colnames ("empname" "empid" "empname" "emplocation")<br> }<br> :rtekind 2<br> :jointype 0<br> :joinaliasvars (<br> {VAR<br> :varno 1<br> :varattno 1<br> :vartype 25<br> :vartypmod -1<br> :varcollid 100<br> :varlevelsup 0<br> :varnoold 1<br> :varoattno 1<br> :location -1<br> }<br> {VAR<br> :varno 1<br> :varattno 2<br> :vartype 23<br> :vartypmod -1<br> :varcollid 0<br> :varlevelsup 0<br> :varnoold 1<br> :varoattno 2<br> :location -1<br> }<br> {VAR<br> :varno 2<br> :varattno 1<br> :vartype 25<br> :vartypmod -1<br> :varcollid 100<br> :varlevelsup 0<br> :varnoold 2<br> :varoattno 1<br> :location -1<br> }<br> {VAR<br> :varno 2<br> :varattno 2<br> :vartype 25<br> :vartypmod -1<br> :varcollid 100<br> :varlevelsup 0<br> :varnoold 2<br> :varoattno 2<br> :location -1<br> }<br>)<br> :lateral false<br> :inh false<br> :inFromCl true<br> :requiredPerms 2<br> :checkAsUser 0<br> :selectedCols (b)<br> :modifiedCols (b)<br> :forceDistRandom false<br> :securityQuals <><br> }<br>)<br> :jointree<br> {FROMEXPR<br> :fromlist (<br> {JOINEXPR<br> :jointype 0<br> :isNatural false<br> :larg<br> {RANGETBLREF<br> :rtindex 1<br> }<br> :rarg<br> {RANGETBLREF<br> :rtindex 2<br> }<br> :usingClause <><br> :quals<br> {OPEXPR<br> :opno 98<br> :opfuncid 67<br> :opresulttype 16<br> :opretset false<br> :opcollid 0<br> :inputcollid 100<br> :args (<br> {VAR<br> :varno 1<br> :varattno 1<br> :vartype 25<br> :vartypmod -1<br> :varcollid 100<br> :varlevelsup 0<br> :varnoold 1<br> :varoattno 1<br> :location 36<br> }<br> {VAR<br> :varno 2<br> :varattno 1<br> :vartype 25<br> :vartypmod -1<br> :varcollid 100<br> :varlevelsup 0<br> :varnoold 2<br> :varoattno 1<br> :location 48<br> }<br>)<br> :location 47<br> }<br> :alias <><br> :rtindex 3<br> }<br>)<br> :quals <><br> }<br> :targetList (<br> {TARGETENTRY<br> :expr<br> {VAR<br> :varno 3<br> :varattno 1<br> :vartype 25<br> :vartypmod -1<br> :varcollid 100<br> :varlevelsup 0<br> :varnoold 3<br> :varoattno 1<br> :location 7<br> }<br> :resno 1<br> :resname empname<br> :ressortgroupref 0<br> :resorigtbl 124170<br> :resorigcol 1<br> :resjunk false<br> }<br> {TARGETENTRY<br> :expr<br> {VAR<br> :varno 3<br> :varattno 2<br> :vartype 23<br> :vartypmod -1<br> :varcollid 0<br> :varlevelsup 0<br> :varnoold 3<br> :varoattno 2<br> :location 7<br> }<br> :resno 2<br> :resname empid<br> :ressortgroupref 0<br> :resorigtbl 124170<br> :resorigcol 2<br> :resjunk false<br> }<br> {TARGETENTRY<br> :expr<br> {VAR<br> :varno 3<br> :varattno 3<br> :vartype 25<br> :vartypmod -1<br> :varcollid 100<br> :varlevelsup 0<br> :varnoold 3<br> :varoattno 3<br> :location 7<br> }<br> :resno 3<br> :resname empname<br> :ressortgroupref 0<br> :resorigtbl 124176<br> :resorigcol 1<br> :resjunk false<br> }<br> {TARGETENTRY<br> :expr<br> {VAR<br> :varno 3<br> :varattno 4<br> :vartype 25<br> :vartypmod -1<br> :varcollid 100<br> :varlevelsup 0<br> :varnoold 3<br> :varoattno 4<br> :location 7<br> }<br> :resno 4<br> :resname emplocation<br> :ressortgroupref 0<br> :resorigtbl 124176<br> :resorigcol 2<br> :resjunk false<br> }<br>)<br> :withCheckOptions <><br> :returningList <><br> :groupClause <><br> :havingQual <><br> :windowClause <><br> :distinctClause <><br> :sortClause <><br> :scatterClause <><br> :isTableValueSelect false<br> :limitOffset <><br> :limitCount <><br> :rowMarks <><br> :setOperations <><br> :constraintDeps <><br> :parentStmtType false<br> }<br>)<br> </pre><br>
+```json
+rewritten parse tree:
+DETAIL:  (
+   {QUERY
+   :commandType 1
+   :querySource 0
+   :canSetTag true
+   :utilityStmt <>
+   :resultRelation 0
+   :hasAggs false
+   :hasWindowFuncs false
+   :hasSubLinks false
+   :hasDynamicFunctions false
+   :hasFuncsWithExecRestrictions false
+   :hasDistinctOn false
+   :hasRecursive false
+   :hasModifyingCTE false
+   :hasForUpdate false
+   :cteList <>
+   :rtable (
+      {RTE
+      :alias <>
+      :eref
+         {ALIAS
+         :aliasname foo
+         :colnames ("empname" "empid")
+         }
+      :rtekind 0
+      :relid 124170
+      :relkind r
+      :lateral false
+      :inh true
+      :inFromCl true
+      :requiredPerms 2
+      :checkAsUser 0
+      :selectedCols (b 10 11)
+      :modifiedCols (b)
+      :forceDistRandom false
+      :securityQuals <>
+      }
+      {RTE
+      :alias <>
+      :eref
+         {ALIAS
+         :aliasname bar
+         :colnames ("empname" "emplocation")
+         }
+      :rtekind 0
+      :relid 124176
+      :relkind r
+      :lateral false
+      :inh true
+      :inFromCl true
+      :requiredPerms 2
+      :checkAsUser 0
+      :selectedCols (b 10 11)
+      :modifiedCols (b)
+      :forceDistRandom false
+      :securityQuals <>
+      }
+      {RTE
+      :alias <>
+      :eref
+         {ALIAS
+         :aliasname unnamed_join
+         :colnames ("empname" "empid" "empname" "emplocation")
+         }
+      :rtekind 2
+      :jointype 0
+      :joinaliasvars (
+         {VAR
+         :varno 1
+         :varattno 1
+         :vartype 25
+         :vartypmod -1
+         :varcollid 100
+         :varlevelsup 0
+         :varnoold 1
+         :varoattno 1
+         :location -1
+         }
+         {VAR
+         :varno 1
+         :varattno 2
+         :vartype 23
+         :vartypmod -1
+         :varcollid 0
+         :varlevelsup 0
+         :varnoold 1
+         :varoattno 2
+         :location -1
+         }
+         {VAR
+         :varno 2
+         :varattno 1
+         :vartype 25
+         :vartypmod -1
+         :varcollid 100
+         :varlevelsup 0
+         :varnoold 2
+         :varoattno 1
+         :location -1
+         }
+         {VAR
+         :varno 2
+         :varattno 2
+         :vartype 25
+         :vartypmod -1
+         :varcollid 100
+         :varlevelsup 0
+         :varnoold 2
+         :varoattno 2
+         :location -1
+         }
+      )
+      :lateral false
+      :inh false
+      :inFromCl true
+      :requiredPerms 2
+      :checkAsUser 0
+      :selectedCols (b)
+      :modifiedCols (b)
+      :forceDistRandom false
+      :securityQuals <>
+      }
+   )
+   :jointree
+      {FROMEXPR
+      :fromlist (
+         {JOINEXPR
+         :jointype 0
+         :isNatural false
+         :larg
+            {RANGETBLREF
+            :rtindex 1
+            }
+         :rarg
+            {RANGETBLREF
+            :rtindex 2
+            }
+         :usingClause <>
+         :quals
+            {OPEXPR
+            :opno 98
+            :opfuncid 67
+            :opresulttype 16
+            :opretset false
+            :opcollid 0
+            :inputcollid 100
+            :args (
+               {VAR
+               :varno 1
+               :varattno 1
+               :vartype 25
+               :vartypmod -1
+               :varcollid 100
+               :varlevelsup 0
+               :varnoold 1
+               :varoattno 1
+               :location 36
+               }
+               {VAR
+               :varno 2
+               :varattno 1
+               :vartype 25
+               :vartypmod -1
+               :varcollid 100
+               :varlevelsup 0
+               :varnoold 2
+               :varoattno 1
+               :location 48
+               }
+            )
+            :location 47
+            }
+         :alias <>
+         :rtindex 3
+         }
+      )
+      :quals
+         {OPEXPR
+         :opno 98
+         :opfuncid 67
+         :opresulttype 16
+         :opretset false
+         :opcollid 0
+         :inputcollid 100
+         :args (
+            {VAR
+            :varno 1
+            :varattno 1
+            :vartype 25
+            :vartypmod -1
+            :varcollid 100
+            :varlevelsup 0
+            :varnoold 1
+            :varoattno 1
+            :location 66
+            }
+            {CONST
+            :consttype 25
+            :consttypmod -1
+            :constcollid 100
+            :constlen -1
+            :constbyval false
+            :constisnull false
+            :location 78
+            :constvalue 9 [ 0 0 0 9 82 97 109 98 111 ]
+            }
+         )
+         :location 77
+         }
+      }
+   :targetList (
+      {TARGETENTRY
+      :expr
+         {VAR
+         :varno 3
+         :varattno 1
+         :vartype 25
+         :vartypmod -1
+         :varcollid 100
+         :varlevelsup 0
+         :varnoold 3
+         :varoattno 1
+         :location 7
+         }
+      :resno 1
+      :resname empname
+      :ressortgroupref 0
+      :resorigtbl 124170
+      :resorigcol 1
+      :resjunk false
+      }
+      {TARGETENTRY
+      :expr
+         {VAR
+         :varno 3
+         :varattno 2
+         :vartype 23
+         :vartypmod -1
+         :varcollid 0
+         :varlevelsup 0
+         :varnoold 3
+         :varoattno 2
+         :location 7
+         }
+      :resno 2
+      :resname empid
+      :ressortgroupref 0
+      :resorigtbl 124170
+      :resorigcol 2
+      :resjunk false
+      }
+      {TARGETENTRY
+      :expr
+         {VAR
+         :varno 3
+         :varattno 3
+         :vartype 25
+         :vartypmod -1
+         :varcollid 100
+         :varlevelsup 0
+         :varnoold 3
+         :varoattno 3
+         :location 7
+         }
+      :resno 3
+      :resname empname
+      :ressortgroupref 0
+      :resorigtbl 124176
+      :resorigcol 1
+      :resjunk false
+      }
+      {TARGETENTRY
+      :expr
+         {VAR
+         :varno 3
+         :varattno 4
+         :vartype 25
+         :vartypmod -1
+         :varcollid 100
+         :varlevelsup 0
+         :varnoold 3
+         :varoattno 4
+         :location 7
+         }
+      :resno 4
+      :resname emplocation
+      :ressortgroupref 0
+      :resorigtbl 124176
+      :resorigcol 2
+      :resjunk false
+      }
+   )
+   :withCheckOptions <>
+   :returningList <>
+   :groupClause <>
+   :havingQual <>
+   :windowClause <>
+   :distinctClause <>
+   :sortClause <>
+   :scatterClause <>
+   :isTableValueSelect false
+   :limitOffset <>
+   :limitCount <>
+   :rowMarks <>
+   :setOperations <>
+   :constraintDeps <>
+   :parentStmtType false
+   }
+)
+```
 
+```xml
+<dxl:Query>
+  <dxl:OutputColumns>
+    <dxl:Ident ColId="1" ColName="empname" TypeMdid="0.25.1.0"/>
+    <dxl:Ident ColId="2" ColName="empid" TypeMdid="0.23.1.0"/>
+    <dxl:Ident ColId="10" ColName="empname" TypeMdid="0.25.1.0"/>
+    <dxl:Ident ColId="11" ColName="emplocation" TypeMdid="0.25.1.0"/>
+  </dxl:OutputColumns>
+  <dxl:CTEList/>
+  <dxl:LogicalSelect>
+    <dxl:Comparison ComparisonOperator="=" OperatorMdid="0.98.1.0">
+      <dxl:Ident ColId="1" ColName="empname" TypeMdid="0.25.1.0"/>
+      <dxl:ConstValue TypeMdid="0.25.1.0" Value="AAAACVJhbWJv" LintValue="3894216960"/>
+    </dxl:Comparison>
+    <dxl:LogicalJoin JoinType="Inner">
+      <dxl:LogicalGet>
+        <dxl:TableDescriptor Mdid="0.124170.1.0" TableName="foo">
+          <dxl:Columns>
+            <dxl:Column ColId="1" Attno="1" ColName="empname" TypeMdid="0.25.1.0" ColWidth="8"/>
+            <dxl:Column ColId="2" Attno="2" ColName="empid" TypeMdid="0.23.1.0" ColWidth="4"/>
+            <dxl:Column ColId="3" Attno="-1" ColName="ctid" TypeMdid="0.27.1.0" ColWidth="6"/>
+            <dxl:Column ColId="4" Attno="-3" ColName="xmin" TypeMdid="0.28.1.0" ColWidth="4"/>
+            <dxl:Column ColId="5" Attno="-4" ColName="cmin" TypeMdid="0.29.1.0" ColWidth="4"/>
+            <dxl:Column ColId="6" Attno="-5" ColName="xmax" TypeMdid="0.28.1.0" ColWidth="4"/>
+            <dxl:Column ColId="7" Attno="-6" ColName="cmax" TypeMdid="0.29.1.0" ColWidth="4"/>
+            <dxl:Column ColId="8" Attno="-7" ColName="tableoid" TypeMdid="0.26.1.0" ColWidth="4"/>
+            <dxl:Column ColId="9" Attno="-8" ColName="gp_segment_id" TypeMdid="0.23.1.0" ColWidth="4"/>
+          </dxl:Columns>
+        </dxl:TableDescriptor>
+      </dxl:LogicalGet>
+      <dxl:LogicalGet>
+        <dxl:TableDescriptor Mdid="0.124176.1.0" TableName="bar">
+          <dxl:Columns>
+            <dxl:Column ColId="10" Attno="1" ColName="empname" TypeMdid="0.25.1.0" ColWidth="8"/>
+            <dxl:Column ColId="11" Attno="2" ColName="emplocation" TypeMdid="0.25.1.0" ColWidth="8"/>
+            <dxl:Column ColId="12" Attno="-1" ColName="ctid" TypeMdid="0.27.1.0" ColWidth="6"/>
+            <dxl:Column ColId="13" Attno="-3" ColName="xmin" TypeMdid="0.28.1.0" ColWidth="4"/>
+            <dxl:Column ColId="14" Attno="-4" ColName="cmin" TypeMdid="0.29.1.0" ColWidth="4"/>
+            <dxl:Column ColId="15" Attno="-5" ColName="xmax" TypeMdid="0.28.1.0" ColWidth="4"/>
+            <dxl:Column ColId="16" Attno="-6" ColName="cmax" TypeMdid="0.29.1.0" ColWidth="4"/>
+            <dxl:Column ColId="17" Attno="-7" ColName="tableoid" TypeMdid="0.26.1.0" ColWidth="4"/>
+            <dxl:Column ColId="18" Attno="-8" ColName="gp_segment_id" TypeMdid="0.23.1.0" ColWidth="4"/>
+          </dxl:Columns>
+        </dxl:TableDescriptor>
+      </dxl:LogicalGet>
+      <dxl:Comparison ComparisonOperator="=" OperatorMdid="0.98.1.0">
+        <dxl:Ident ColId="1" ColName="empname" TypeMdid="0.25.1.0"/>
+        <dxl:Ident ColId="10" ColName="empname" TypeMdid="0.25.1.0"/>
+      </dxl:Comparison>
+    </dxl:LogicalJoin>
+  </dxl:LogicalSelect>
+</dxl:Query>
+```
 
-|XML Representation | 
-| :----------- |
-|<pre><br> &lt;dxl:Query><br>  &lt;dxl:OutputColumns><br>    <dxl:Ident ColId="1" ColName="empname" TypeMdid="0.25.1.0"/><br>    <dxl:Ident ColId="2" ColName="empid" TypeMdid="0.23.1.0"/><br>    <dxl:Ident ColId="10" ColName="empname" TypeMdid="0.25.1.0"/><br>    <dxl:Ident ColId="11" ColName="emplocation" TypeMdid="0.25.1.0"/><br>  </dxl:OutputColumns><br>  &lt;dxl:CTEList/><br>  <dxl:LogicalJoin JoinType="Inner"><br>    &lt;dxl:LogicalGet><br>      <dxl:TableDescriptor Mdid="0.124170.1.0" TableName="foo"><br>        &lt;dxl:Columns><br>          <dxl:Column ColId="1" Attno="1" ColName="empname" TypeMdid="0.25.1.0" ColWidth="8"/><br>          <dxl:Column ColId="2" Attno="2" ColName="empid" TypeMdid="0.23.1.0" ColWidth="4"/><br>          <dxl:Column ColId="3" Attno="-1" ColName="ctid" TypeMdid="0.27.1.0" ColWidth="6"/><br>          <dxl:Column ColId="4" Attno="-3" ColName="xmin" TypeMdid="0.28.1.0" ColWidth="4"/><br>          <dxl:Column ColId="5" Attno="-4" ColName="cmin" TypeMdid="0.29.1.0" ColWidth="4"/><br>          <dxl:Column ColId="6" Attno="-5" ColName="xmax" TypeMdid="0.28.1.0" ColWidth="4"/><br>          <dxl:Column ColId="7" Attno="-6" ColName="cmax" TypeMdid="0.29.1.0" ColWidth="4"/><br>          <dxl:Column ColId="8" Attno="-7" ColName="tableoid" TypeMdid="0.26.1.0" ColWidth="4"/><br>          <dxl:Column ColId="9" Attno="-8" ColName="gp_segment_id" TypeMdid="0.23.1.0" ColWidth="4"/><br>        </dxl:Columns><br>      </dxl:TableDescriptor><br>    </dxl:LogicalGet><br>    &lt;dxl:LogicalGet><br>      <dxl:TableDescriptor Mdid="0.124176.1.0" TableName="bar"><br>        &lt;dxl:Columns><br>          <dxl:Column ColId="10" Attno="1" ColName="empname" TypeMdid="0.25.1.0" ColWidth="8"/><br>          <dxl:Column ColId="11" Attno="2" ColName="emplocation" TypeMdid="0.25.1.0" ColWidth="8"/><br>          <dxl:Column ColId="12" Attno="-1" ColName="ctid" TypeMdid="0.27.1.0" ColWidth="6"/><br>          <dxl:Column ColId="13" Attno="-3" ColName="xmin" TypeMdid="0.28.1.0" ColWidth="4"/><br>          <dxl:Column ColId="14" Attno="-4" ColName="cmin" TypeMdid="0.29.1.0" ColWidth="4"/><br>          <dxl:Column ColId="15" Attno="-5" ColName="xmax" TypeMdid="0.28.1.0" ColWidth="4"/><br>          <dxl:Column ColId="16" Attno="-6" ColName="cmax" TypeMdid="0.29.1.0" ColWidth="4"/><br>          <dxl:Column ColId="17" Attno="-7" ColName="tableoid" TypeMdid="0.26.1.0" ColWidth="4"/><br>          <dxl:Column ColId="18" Attno="-8" ColName="gp_segment_id" TypeMdid="0.23.1.0" ColWidth="4"/><br>        </dxl:Columns><br>      </dxl:TableDescriptor><br>    </dxl:LogicalGet><br>    <dxl:Comparison ComparisonOperator="=" OperatorMdid="0.98.1.0"><br>      <dxl:Ident ColId="1" ColName="empname" TypeMdid="0.25.1.0"/><br>      <dxl:Ident ColId="10" ColName="empname" TypeMdid="0.25.1.0"/><br>    </dxl:Comparison><br>  </dxl:LogicalJoin><br> </dxl:Query><br> </pre><br>
+```json
+Algebrized query:
++--CLogicalSelect
+   |--CLogicalNAryJoin
+   |  |--CLogicalGet "foo" ("foo"), Columns: ["empname" (0), "empid" (1), "ctid" (2), "xmin" (3), "cmin" (4), "xmax" (5), "cmax" (6), "tableoid" (7), "gp_segment_id" (8)] Key sets: {[2,8]}
+   |  |--CLogicalGet "bar" ("bar"), Columns: ["empname" (9), "emplocation" (10), "ctid" (11), "xmin" (12), "cmin" (13), "xmax" (14), "cmax" (15), "tableoid" (16), "gp_segment_id" (17)] Key sets: {[2,8]}
+   |  +--CScalarCmp (=)
+   |     |--CScalarIdent "empname" (0)
+   |     +--CScalarIdent "empname" (9)
+   +--CScalarCmp (=)
+      |--CScalarIdent "empname" (0)
+      +--CScalarConst (3894216960.000)
+```
 
-|Logical Query Expression Tree|
-| :----------- |
-|<pre><br> Algebrized query:<br> +--CLogicalNAryJoin<br> \|--CLogicalGet "foo" ("foo"), Columns: ["empname" (0), "empid" (1), "ctid" (2), "xmin" (3), "cmin" (4), "xmax" (5), "cmax" (6), "tableoid" (7), "gp_segment_id" (8)] Key sets: {[2,8]}<br> \|--CLogicalGet "bar" ("bar"), Columns: ["empname" (9), "emplocation" (10), "ctid" (11), "xmin" (12), "cmin" (13), "xmax" (14), "cmax" (15), "tableoid" (16), "gp_segment_id" (17)] Key sets: {[2,8]}<br> +--CScalarCmp (=)<br> \|--CScalarIdent "empname" (0)<br> +--CScalarIdent "empname" (9)<br> </pre>|
+```json
+Algebrized preprocessed query:
++--CLogicalNAryJoin
+   |--CLogicalSelect
+   |  |--CLogicalGet "foo" ("foo"), Columns: ["empname" (0), "empid" (1), "ctid" (2), "xmin" (3), "cmin" (4), "xmax" (5), "cmax" (6), "tableoid" (7), "gp_segment_id" (8)] Key sets: {[2,8]}
+   |  +--CScalarCmp (=)
+   |     |--CScalarIdent "empname" (0)
+   |     +--CScalarConst (3894216960.000)
+   |--CLogicalSelect
+   |  |--CLogicalGet "bar" ("bar"), Columns: ["empname" (9), "emplocation" (10), "ctid" (11), "xmin" (12), "cmin" (13), "xmax" (14), "cmax" (15), "tableoid" (16), "gp_segment_id" (17)] Key sets: {[2,8]}
+   |  +--CScalarCmp (=)
+   |     |--CScalarIdent "empname" (9)
+   |     +--CScalarConst (3894216960.000)
+   +--CScalarCmp (=)
+      |--CScalarIdent "empname" (0)
+      +--CScalarIdent "empname" (9)
+```
+```json
++--CLogicalInnerJoin
+   |--CLogicalSelect
+   |  |--CLogicalGet "foo" ("foo"), Columns: ["empname" (0), "empid" (1), "ctid" (2), "xmin" (3), "cmin" (4), "xmax" (5), "cmax" (6), "tableoid" (7), "gp_segment_id" (8)] Key sets: {[2,8]}   rows:1   width:42  rebinds:1   origin: [Grp:0, GrpExpr:0]
+   |  +--CScalarCmp (=)   origin: [Grp:3, GrpExpr:0]
+   |     |--CScalarIdent "empname" (0)   origin: [Grp:1, GrpExpr:0]
+   |     +--CScalarConst (3894216960.000)   origin: [Grp:2, GrpExpr:0]
+   |--CLogicalSelect
+   |  |--CLogicalGet "bar" ("bar"), Columns: ["empname" (9), "emplocation" (10), "ctid" (11), "xmin" (12), "cmin" (13), "xmax" (14), "cmax" (15), "tableoid" (16), "gp_segment_id" (17)] Key sets: {[2,8]}   rows:1   width:46  rebinds:1   origin: [Grp:5, GrpExpr:0]
+   |  +--CScalarCmp (=)   origin: [Grp:7, GrpExpr:0]
+   |     |--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
+   |     +--CScalarConst (3894216960.000)   origin: [Grp:2, GrpExpr:0]
+   +--CScalarCmp (=)
+      |--CScalarIdent "empname" (0)   origin: [Grp:1, GrpExpr:0]
+      +--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
+```
 
-|Preprocessed Logical Query Expression Tree|
-| :----------- |
-|<pre><br> Algebrized query:<br> +--CLogicalNAryJoin<br> \|--CLogicalGet "foo" ("foo"), Columns: ["empname" (0), "empid" (1), "ctid" (2), "xmin" (3), "cmin" (4), "xmax" (5), "cmax" (6), "tableoid" (7), "gp_segment_id" (8)] Key sets: {[2,8]}<br> \|--CLogicalGet "bar" ("bar"), Columns: ["empname" (9), "emplocation" (10), "ctid" (11), "xmin" (12), "cmin" (13), "xmax" (14), "cmax" (15), "tableoid" (16), "gp_segment_id" (17)] Key sets: {[2,8]}<br> +--CScalarCmp (=)<br> \|--CScalarIdent "empname" (0)<br> +--CScalarIdent "empname" (9)<br> </pre>|
+```json
++--CPhysicalInnerHashJoin   cost:-0.500000
+   |--CPhysicalFilter   rows:1   width:46  rebinds:1   cost:431.000044   origin: [Grp:8, GrpExpr:1]
+   |  |--CPhysicalTableScan "bar" ("bar")   rows:1   width:46  rebinds:1   cost:431.000013   origin: [Grp:5, GrpExpr:1]
+   |  +--CScalarCmp (=)   origin: [Grp:7, GrpExpr:0]
+   |     |--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
+   |     +--CScalarConst (3894216960.000)   origin: [Grp:2, GrpExpr:0]
+   |--CPhysicalFilter   rows:1   width:42  rebinds:1   cost:431.000078   origin: [Grp:4, GrpExpr:1]
+   |  |--CPhysicalTableScan "foo" ("foo")   rows:1   width:42  rebinds:1   cost:431.000023   origin: [Grp:0, GrpExpr:1]
+   |  +--CScalarCmp (=)   origin: [Grp:3, GrpExpr:0]
+   |     |--CScalarIdent "empname" (0)   origin: [Grp:1, GrpExpr:0]
+   |     +--CScalarConst (3894216960.000)   origin: [Grp:2, GrpExpr:0]
+   +--CScalarCmp (=)   origin: [Grp:9, GrpExpr:0]
+      |--CScalarIdent "empname" (0)   origin: [Grp:1, GrpExpr:0]
+      +--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
+```
+```json
++--CPhysicalMotionGather(master)   rows:1   width:88  rebinds:1   cost:862.000884   origin: [Grp:10, GrpExpr:5]
+   +--CPhysicalInnerHashJoin   rows:1   width:88  rebinds:1   cost:862.000759   origin: [Grp:10, GrpExpr:3]
+      |--CPhysicalMotionHashDistribute HASHED: [ CScalarIdent "empname" (9), nulls colocated ], opfamilies: (1995,1.0),   rows:1   width:46  rebinds:1   cost:431.000075   origin: [Grp:8, GrpExpr:4]
+      |  +--CPhysicalFilter   rows:1   width:46  rebinds:1   cost:431.000044   origin: [Grp:8, GrpExpr:1]
+      |     |--CPhysicalTableScan "bar" ("bar")   rows:1   width:46  rebinds:1   cost:431.000013   origin: [Grp:5, GrpExpr:1]
+      |     +--CScalarCmp (=)   origin: [Grp:7, GrpExpr:0]
+      |        |--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
+      |        +--CScalarConst (3894216960.000)   origin: [Grp:2, GrpExpr:0]
+      |--CPhysicalFilter   rows:1   width:42  rebinds:1   cost:431.000078   origin: [Grp:4, GrpExpr:1]
+      |  |--CPhysicalTableScan "foo" ("foo")   rows:1   width:42  rebinds:1   cost:431.000023   origin: [Grp:0, GrpExpr:1]
+      |  +--CScalarCmp (=)   origin: [Grp:3, GrpExpr:0]
+      |     |--CScalarIdent "empname" (0)   origin: [Grp:1, GrpExpr:0]
+      |     +--CScalarConst (3894216960.000)   origin: [Grp:2, GrpExpr:0]
+      +--CScalarCmp (=)   origin: [Grp:9, GrpExpr:0]
+         |--CScalarIdent "empname" (0)   origin: [Grp:1, GrpExpr:0]
+         +--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
+```
 
-|Physical Plan|
-| :----------- |
-|<pre><br> Physical plan:<br> +--CPhysicalMotionGather(master)   rows:1   width:88  rebinds:1   cost:862.000835   origin: [Grp:5, GrpExpr:5]<br> +--CPhysicalInnerHashJoin   rows:1   width:88  rebinds:1   cost:862.000709   origin: [Grp:5, GrpExpr:3]<br> \|--CPhysicalMotionHashDistribute HASHED: [ CScalarIdent "empname" (9), nulls colocated ], opfamilies: (1995,1.0),   rows:1   width:46  rebinds:1   cost:431.000059   origin: [Grp:1, GrpExpr:4]<br> \|  +--CPhysicalTableScan "bar" ("bar")   rows:1   width:46  rebinds:1   cost:431.000013   origin: [Grp:1, GrpExpr:1]<br> \|--CPhysicalTableScan "foo" ("foo")   rows:1   width:42  rebinds:1   cost:431.000023   origin: [Grp:0, GrpExpr:1]<br> +--CScalarCmp (=)   origin: [Grp:4, GrpExpr:0]<br> \|--CScalarIdent "empname" (0)   origin: [Grp:2, GrpExpr:0]<br> +--CScalarIdent "empname" (9)   origin: [Grp:3, GrpExpr:0]<br> </pre><br>|
-
-|DXL Representation | 
-| :----------- |
-|<pre><br> <dxl:Plan Id="0" SpaceSize="0"><br>   <dxl:GatherMotion InputSegments="0,1" OutputSegments="-1"><br>      &lt;dxl:Properties><br>         <dxl:Cost StartupCost="0" TotalCost="862.000835" Rows="1.000000" Width="28"/><br>      </dxl:Properties><br>      &lt;dxl:ProjList><br>         <dxl:ProjElem ColId="0" Alias="empname"><br>            <dxl:Ident ColId="0" ColName="empname" TypeMdid="0.25.1.0"/><br>         </dxl:ProjElem><br>         <dxl:ProjElem ColId="1" Alias="empid"><br>            <dxl:Ident ColId="1" ColName="empid" TypeMdid="0.23.1.0"/><br>         </dxl:ProjElem><br>         <dxl:ProjElem ColId="9" Alias="empname"><br>            <dxl:Ident ColId="9" ColName="empname" TypeMdid="0.25.1.0"/><br>         </dxl:ProjElem><br>         <dxl:ProjElem ColId="10" Alias="emplocation"><br>            <dxl:Ident ColId="10" ColName="emplocation" TypeMdid="0.25.1.0"/><br>         </dxl:ProjElem><br>      </dxl:ProjList><br>      &lt;dxl:Filter/><br>      &lt;dxl:SortingColumnList/><br>      <dxl:HashJoin JoinType="Inner"><br>         &lt;dxl:Properties><br>            <dxl:Cost StartupCost="0" TotalCost="862.000709" Rows="1.000000" Width="28"/><br>         </dxl:Properties><br>         &lt;dxl:ProjList><br>            <dxl:ProjElem ColId="0" Alias="empname"><br>               <dxl:Ident ColId="0" ColName="empname" TypeMdid="0.25.1.0"/><br>            </dxl:ProjElem><br>            <dxl:ProjElem ColId="1" Alias="empid"><br>               <dxl:Ident ColId="1" ColName="empid" TypeMdid="0.23.1.0"/><br>            </dxl:ProjElem><br>            <dxl:ProjElem ColId="9" Alias="empname"><br>               <dxl:Ident ColId="9" ColName="empname" TypeMdid="0.25.1.0"/><br>            </dxl:ProjElem><br>            <dxl:ProjElem ColId="10" Alias="emplocation"><br>               <dxl:Ident ColId="10" ColName="emplocation" TypeMdid="0.25.1.0"/><br>            </dxl:ProjElem><br>         </dxl:ProjList><br>         &lt;dxl:Filter/><br>         &lt;dxl:JoinFilter/><br>         &lt;dxl:HashCondList><br>            <dxl:Comparison ComparisonOperator="=" OperatorMdid="0.98.1.0"><br>               <dxl:Ident ColId="9" ColName="empname" TypeMdid="0.25.1.0"/><br>               <dxl:Ident ColId="0" ColName="empname" TypeMdid="0.25.1.0"/><br>            </dxl:Comparison><br>         </dxl:HashCondList><br>         <dxl:RedistributeMotion InputSegments="0,1" OutputSegments="0,1"><br>            &lt;dxl:Properties><br>               <dxl:Cost StartupCost="0" TotalCost="431.000059" Rows="1.000000" Width="16"/><br>            </dxl:Properties><br>            &lt;dxl:ProjList><br>               <dxl:ProjElem ColId="9" Alias="empname"><br>                  <dxl:Ident ColId="9" ColName="empname" TypeMdid="0.25.1.0"/><br>               </dxl:ProjElem><br>               <dxl:ProjElem ColId="10" Alias="emplocation"><br>                  <dxl:Ident ColId="10" ColName="emplocation" TypeMdid="0.25.1.0"/><br>               </dxl:ProjElem><br>            </dxl:ProjList><br>            &lt;dxl:Filter/><br>            &lt;dxl:SortingColumnList/><br>            &lt;dxl:HashExprList><br>            <dxl:HashExpr Opfamily="0.1995.1.0"><br>               <dxl:Ident ColId="9" ColName="empname" TypeMdid="0.25.1.0"/><br>            </dxl:HashExpr><br>            </dxl:HashExprList><br>            &lt;dxl:TableScan><br>               &lt;dxl:Properties><br>                  <dxl:Cost StartupCost="0" TotalCost="431.000013" Rows="1.000000" Width="16"/><br>               </dxl:Properties><br>               &lt;dxl:ProjList><br>                  <dxl:ProjElem ColId="9" Alias="empname"><br>                     <dxl:Ident ColId="9" ColName="empname" TypeMdid="0.25.1.0"/><br>                  </dxl:ProjElem><br>                  <dxl:ProjElem ColId="10" Alias="emplocation"><br>                     <dxl:Ident ColId="10" ColName="emplocation" TypeMdid="0.25.1.0"/><br>                  </dxl:ProjElem><br>               </dxl:ProjList><br>               &lt;dxl:Filter/><br>               <dxl:TableDescriptor Mdid="0.124176.1.0" TableName="bar"><br>                  &lt;dxl:Columns><br>                     <dxl:Column ColId="9" Attno="1" ColName="empname" TypeMdid="0.25.1.0" ColWidth="8"/><br>                     <dxl:Column ColId="10" Attno="2" ColName="emplocation" TypeMdid="0.25.1.0" ColWidth="8"/><br>                     <dxl:Column ColId="11" Attno="-1" ColName="ctid" TypeMdid="0.27.1.0" ColWidth="6"/><br>                     <dxl:Column ColId="12" Attno="-3" ColName="xmin" TypeMdid="0.28.1.0" ColWidth="4"/><br>                     <dxl:Column ColId="13" Attno="-4" ColName="cmin" TypeMdid="0.29.1.0" ColWidth="4"/><br>                     <dxl:Column ColId="14" Attno="-5" ColName="xmax" TypeMdid="0.28.1.0" ColWidth="4"/><br>                     <dxl:Column ColId="15" Attno="-6" ColName="cmax" TypeMdid="0.29.1.0" ColWidth="4"/><br>                     <dxl:Column ColId="16" Attno="-7" ColName="tableoid" TypeMdid="0.26.1.0" ColWidth="4"/><br>                     <dxl:Column ColId="17" Attno="-8" ColName="gp_segment_id" TypeMdid="0.23.1.0" ColWidth="4"/><br>                  </dxl:Columns><br>               </dxl:TableDescriptor><br>            </dxl:TableScan><br>         </dxl:RedistributeMotion><br>         &lt;dxl:TableScan><br>            &lt;dxl:Properties><br>               <dxl:Cost StartupCost="0" TotalCost="431.000023" Rows="1.000000" Width="12"/><br>            </dxl:Properties><br>            &lt;dxl:ProjList><br>               <dxl:ProjElem ColId="0" Alias="empname"><br>                  <dxl:Ident ColId="0" ColName="empname" TypeMdid="0.25.1.0"/><br>               </dxl:ProjElem><br>               <dxl:ProjElem ColId="1" Alias="empid"><br>                  <dxl:Ident ColId="1" ColName="empid" TypeMdid="0.23.1.0"/><br>               </dxl:ProjElem><br>            </dxl:ProjList><br>            &lt;dxl:Filter/><br>            <dxl:TableDescriptor Mdid="0.124170.1.0" TableName="foo"><br>               &lt;dxl:Columns><br>                  <dxl:Column ColId="0" Attno="1" ColName="empname" TypeMdid="0.25.1.0" ColWidth="8"/><br>                  <dxl:Column ColId="1" Attno="2" ColName="empid" TypeMdid="0.23.1.0" ColWidth="4"/><br>                  <dxl:Column ColId="2" Attno="-1" ColName="ctid" TypeMdid="0.27.1.0" ColWidth="6"/><br>                  <dxl:Column ColId="3" Attno="-3" ColName="xmin" TypeMdid="0.28.1.0" ColWidth="4"/><br>                  <dxl:Column ColId="4" Attno="-4" ColName="cmin" TypeMdid="0.29.1.0" ColWidth="4"/><br>                  <dxl:Column ColId="5" Attno="-5" ColName="xmax" TypeMdid="0.28.1.0" ColWidth="4"/><br>                  <dxl:Column ColId="6" Attno="-6" ColName="cmax" TypeMdid="0.29.1.0" ColWidth="4"/><br>                  <dxl:Column ColId="7" Attno="-7" ColName="tableoid" TypeMdid="0.26.1.0" ColWidth="4"/><br>                  <dxl:Column ColId="8" Attno="-8" ColName="gp_segment_id" TypeMdid="0.23.1.0" ColWidth="4"/><br>               </dxl:Columns><br>            </dxl:TableDescriptor><br>         </dxl:TableScan><br>       </dxl:HashJoin><br>    </dxl:GatherMotion><br> </dxl:Plan><br> </pre><br>|
-
-| Planned Statement |
-| :----------- |
-|<pre><br> {PLANNEDSTMT<br> :commandType 1<br> :planGen 1<br> :queryId 0<br> :hasReturning false<br> :hasModifyingCTE false<br> :canSetTag true<br> :transientPlan false<br> :oneoffPlan false<br> :simplyUpdatable false<br> :planTree<br> {MOTION<br> :motionID 2<br> :motionType 1<br> :sendSorted false<br> :hashExprs <><br> :hashFuncs<br> :isBroadcast 0<br> :numSortCols 0<br> :sortColIdx<br> :sortOperators<br> :collations<br> :segidColIdx 0<br> :plan_node_id 1<br> :startup_cost 0.00<br> :total_cost 862.00<br> :plan_rows 1<br> :plan_width 28<br> :targetlist (<br> {TARGETENTRY<br> :expr<br> {VAR<br> :varno 65001<br> :varattno 1<br> :vartype 25<br> :vartypmod -1<br> :varcollid 100<br> :varlevelsup 0<br> :varnoold 2<br> :varoattno 1<br> :location -1<br> }<br> :resno 1<br> :resname empname<br> :ressortgroupref 0<br> :resorigtbl 0<br> :resorigcol 0<br> :resjunk false<br> }<br> {TARGETENTRY<br> :expr<br> {VAR<br> :varno 65001<br> :varattno 2<br> :vartype 23<br> :vartypmod -1<br> :varcollid 0<br> :varlevelsup 0<br> :varnoold 2<br> :varoattno 2<br> :location -1<br> }<br> :resno 2<br> :resname empid<br> :ressortgroupref 0<br> :resorigtbl 0<br> :resorigcol 0<br> :resjunk false<br> }<br> {TARGETENTRY<br> :expr<br> {VAR<br> :varno 65001<br> :varattno 3<br> :vartype 25<br> :vartypmod -1<br> :varcollid 100<br> :varlevelsup 0<br> :varnoold 1<br> :varoattno 1<br> :location -1<br> }<br> :resno 3<br> :resname empname<br> :ressortgroupref 0<br> :resorigtbl 124176<br> :resorigcol 1<br> :resjunk false<br> }<br> {TARGETENTRY<br> :expr<br> {VAR<br> :varno 65001<br> :varattno 4<br> :vartype 25<br> :vartypmod -1<br> :varcollid 100<br> :varlevelsup 0<br> :varnoold 1<br> :varoattno 2<br> :location -1<br> }<br> :resno 4<br> :resname emplocation<br> :ressortgroupref 0<br> :resorigtbl 124176<br> :resorigcol 2<br> :resjunk false<br> }<br>)<br> :qual <><br> :extParam (b)<br> :allParam (b)<br> :flow <><br> :dispatch 2<br> :nMotionNodes 2<br> :nInitPlans 0<br> :sliceTable <><br> :lefttree<br> {HASHJOIN<br> :plan_node_id 2<br> :startup_cost 0.00<br> :total_cost 862.00<br> :plan_rows 1<br> :plan_width 28<br> :targetlist (<br> {TARGETENTRY<br> :expr<br> {VAR<br> :varno 65000<br> :varattno 1<br> :vartype 25<br> :vartypmod -1<br> :varcollid 100<br> :varlevelsup 0<br> :varnoold 2<br> :varoattno 1<br> :location -1<br> }<br> :resno 1<br> :resname empname<br> :ressortgroupref 0<br> :resorigtbl 0<br> :resorigcol 0<br> :resjunk false<br> }<br> {TARGETENTRY<br> :expr<br> {VAR<br> :varno 65000<br> :varattno 2<br> :vartype 23<br> :vartypmod -1<br> :varcollid 0<br> :varlevelsup 0<br> :varnoold 2<br> :varoattno 2<br> :location -1<br> }<br> :resno 2<br> :resname empid<br> :ressortgroupref 0<br> :resorigtbl 0<br> :resorigcol 0<br> :resjunk false<br> }<br> {TARGETENTRY<br> :expr<br> {VAR<br> :varno 65001<br> :varattno 1<br> :vartype 25<br> :vartypmod -1<br> :varcollid 100<br> :varlevelsup 0<br> :varnoold 1<br> :varoattno 1<br> :location -1<br> }<br> :resno 3<br> :resname empname<br> :ressortgroupref 0<br> :resorigtbl 124176<br> :resorigcol 1<br> :resjunk false<br> }<br> {TARGETENTRY<br> :expr<br> {VAR<br> :varno 65001<br> :varattno 2<br> :vartype 25<br> :vartypmod -1<br> :varcollid 100<br> :varlevelsup 0<br> :varnoold 1<br> :varoattno 2<br> :location -1<br> }<br> :resno 4<br> :resname emplocation<br> :ressortgroupref 0<br> :resorigtbl 124176<br> :resorigcol 2<br> :resjunk false<br> }<br>)<br> :qual <><br> :extParam (b)<br> :allParam (b)<br> :flow<br> {FLOW<br> :flotype 0<br> :req_move 0<br> :locustype 0<br> :segindex 0<br> :numsegments 1<br> :hashExprs <><br> :hashOpfamilies <><br> :flow_before_req_move <><br> }<br> :dispatch 0<br> :nMotionNodes 1<br> :nInitPlans 0<br> :sliceTable <><br> :lefttree<br> {MOTION<br> :motionID 1<br> :motionType 0<br> :sendSorted false<br> :hashExprs (<br> {VAR<br> :varno 65001<br> :varattno 1<br> :vartype 25<br> :vartypmod -1<br> :varcollid 100<br> :varlevelsup 0<br> :varnoold 1<br> :varoattno 1<br> :location -1<br> }<br>)<br> :hashFuncs 400<br> :isBroadcast 0<br> :numSortCols 0<br> :sortColIdx<br> :sortOperators<br> :collations<br> :segidColIdx 0<br> :plan_node_id 3<br> :startup_cost 0.00<br> :total_cost 431.00<br> :plan_rows 1<br> :plan_width 16<br> :targetlist (<br> {TARGETENTRY<br> :expr<br> {VAR<br> :varno 65001<br> :varattno 1<br> :vartype 25<br> :vartypmod -1<br> :varcollid 100<br> :varlevelsup 0<br> :varnoold 1<br> :varoattno 1<br> :location -1<br> }<br> :resno 1<br> :resname empname<br> :ressortgroupref 0<br> :resorigtbl 124176<br> :resorigcol 1<br> :resjunk false<br> }<br> {TARGETENTRY<br> :expr<br> {VAR<br> :varno 65001<br> :varattno 2<br> :vartype 25<br> :vartypmod -1<br> :varcollid 100<br> :varlevelsup 0<br> :varnoold 1<br> :varoattno 2<br> :location -1<br> }<br> :resno 2<br> :resname emplocation<br> :ressortgroupref 0<br> :resorigtbl 124176<br> :resorigcol 2<br> :resjunk false<br> }<br>)<br> :qual <><br> :extParam (b)<br> :allParam (b)<br> :flow <><br> :dispatch 0<br> :nMotionNodes 1<br> :nInitPlans 0<br> :sliceTable <><br> :lefttree<br> {SEQSCAN<br> :plan_node_id 4<br> :startup_cost 0.00<br> :total_cost 431.00<br> :plan_rows 1<br> :plan_width 16<br> :targetlist (<br> {TARGETENTRY<br> :expr<br> {VAR<br> :varno 1<br> :varattno 1<br> :vartype 25<br> :vartypmod -1<br> :varcollid 100<br> :varlevelsup 0<br> :varnoold 1<br> :varoattno 1<br> :location -1<br> }<br> :resno 1<br> :resname empname<br> :ressortgroupref 0<br> :resorigtbl 124176<br> :resorigcol 1<br> :resjunk false<br> }<br> {TARGETENTRY<br> :expr<br> {VAR<br> :varno 1<br> :varattno 2<br> :vartype 25<br> :vartypmod -1<br> :varcollid 100<br> :varlevelsup 0<br> :varnoold 1<br> :varoattno 2<br> :location -1<br> }<br> :resno 2<br> :resname emplocation<br> :ressortgroupref 0<br> :resorigtbl 124176<br> :resorigcol 2<br> :resjunk false<br> }<br>)<br> :qual <><br> :extParam (b)<br> :allParam (b)<br> :flow<br> {FLOW<br> :flotype 0<br> :req_move 0<br> :locustype 0<br> :segindex 0<br> :numsegments 0<br> :hashExprs <><br> :hashOpfamilies <><br> :flow_before_req_move <><br> }<br> :dispatch 0<br> :nMotionNodes 0<br> :nInitPlans 0<br> :sliceTable <><br> :lefttree <><br> :righttree <><br> :initPlan <><br> :operatorMemKB 0<br> :scanrelid 1<br> }<br> :righttree <><br> :initPlan <><br> :operatorMemKB 0<br> }<br> :righttree<br> {HASH<br> :plan_node_id 5<br> :startup_cost 431.00<br> :total_cost 431.00<br> :plan_rows 1<br> :plan_width 12<br> :targetlist (<br> {TARGETENTRY<br> :expr<br> {VAR<br> :varno 65001<br> :varattno 1<br> :vartype 25<br> :vartypmod -1<br> :varcollid 100<br> :varlevelsup 0<br> :varnoold 2<br> :varoattno 1<br> :location -1<br> }<br> :resno 1<br> :resname empname<br> :ressortgroupref 0<br> :resorigtbl 0<br> :resorigcol 0<br> :resjunk false<br> }<br> {TARGETENTRY<br> :expr<br> {VAR<br> :varno 65001<br> :varattno 2<br> :vartype 23<br> :vartypmod -1<br> :varcollid 0<br> :varlevelsup 0<br> :varnoold 2<br> :varoattno 2<br> :location -1<br> }<br> :resno 2<br> :resname empid<br> :ressortgroupref 0<br> :resorigtbl 0<br> :resorigcol 0<br> :resjunk false<br> }<br>)<br> :qual <><br> :extParam (b)<br> :allParam (b)<br> :flow <><br> :dispatch 0<br> :nMotionNodes 0<br> :nInitPlans 0<br> :sliceTable <><br> :lefttree<br> {SEQSCAN<br> :plan_node_id 6<br> :startup_cost 0.00<br> :total_cost 431.00<br> :plan_rows 1<br> :plan_width 12<br> :targetlist (<br> {TARGETENTRY<br> :expr<br> {VAR<br> :varno 2<br> :varattno 1<br> :vartype 25<br> :vartypmod -1<br> :varcollid 100<br> :varlevelsup 0<br> :varnoold 2<br> :varoattno 1<br> :location -1<br> }<br> :resno 1<br> :resname empname<br> :ressortgroupref 0<br> :resorigtbl 124170<br> :resorigcol 1<br> :resjunk false<br> }<br> {TARGETENTRY<br> :expr<br> {VAR<br> :varno 2<br> :varattno 2<br> :vartype 23<br> :vartypmod -1<br> :varcollid 0<br> :varlevelsup 0<br> :varnoold 2<br> :varoattno 2<br> :location -1<br> }<br> :resno 2<br> :resname empid<br> :ressortgroupref 0<br> :resorigtbl 124170<br> :resorigcol 2<br> :resjunk false<br> }<br>)<br> :qual <><br> :extParam (b)<br> :allParam (b)<br> :flow <><br> :dispatch 0<br> :nMotionNodes 0<br> :nInitPlans 0<br> :sliceTable <><br> :lefttree <><br> :righttree <><br> :initPlan <><br> :operatorMemKB 0<br> :scanrelid 2<br> }<br> :righttree <><br> :initPlan <><br> :operatorMemKB 0<br> :skewTable 0<br> :skewColumn 0<br> :skewInherit false<br> :skewColType 0<br> :skewColTypmod 0<br> :rescannable false<br> }<br> :initPlan <><br> :operatorMemKB 0<br> :prefetch_inner true<br> :prefetch_joinqual false<br> :prefetch_qual false<br> :jointype 0<br> :joinqual <><br> :hashclauses (<br> {OPEXPR<br> :opno 98<br> :opfuncid 67<br> :opresulttype 16<br> :opretset false<br> :opcollid 0<br> :inputcollid 100<br> :args (<br> {VAR<br> :varno 65001<br> :varattno 1<br> :vartype 25<br> :vartypmod -1<br> :varcollid 100<br> :varlevelsup 0<br> :varnoold 1<br> :varoattno 1<br> :location -1<br> }<br> {VAR<br> :varno 65000<br> :varattno 1<br> :vartype 25<br> :vartypmod -1<br> :varcollid 100<br> :varlevelsup 0<br> :varnoold 2<br> :varoattno 1<br> :location -1<br> }<br>)<br> :location 0<br> }<br>)<br> :hashqualclauses <><br> }<br> :righttree <><br> :initPlan <><br> :operatorMemKB 0<br> }<br> :rtable (<br> {RTE<br> :alias <><br> :eref<br> {ALIAS<br> :aliasname bar<br> :colnames ("empname" "emplocation")<br> }<br> :rtekind 0<br> :relid 124176<br> :relkind 000<br> :lateral false<br> :inh false<br> :inFromCl true<br> :requiredPerms 2<br> :checkAsUser 0<br> :selectedCols (b)<br> :modifiedCols (b)<br> :forceDistRandom false<br> :securityQuals <><br> }<br> {RTE<br> :alias <><br> :eref<br> {ALIAS<br> :aliasname foo<br> :colnames ("empname" "empid")<br> }<br> :rtekind 0<br> :relid 124170<br> :relkind 000<br> :lateral false<br> :inh false<br> :inFromCl true<br> :requiredPerms 2<br> :checkAsUser 0<br> :selectedCols (b)<br> :modifiedCols (b)<br> :forceDistRandom false<br> :securityQuals <><br> }<br>)<br> :resultRelations <><br> :utilityStmt <><br> :subplans <><br> :rewindPlanIDs (b)<br> :result_partitions <><br> :result_aosegnos <><br> :queryPartOids <><br> :queryPartsMetadata <><br> :numSelectorsPerScanId <><br> :rowMarks <><br> :relationOids (o 124176 124170 124170 124176)<br> :invalItems <><br> :nParamExec 0<br> :nMotionNodes 2<br> :nInitPlans 0<br> :intoPolicy <><br> :query_mem 0<br> :intoClause <><br> :copyIntoClause <><br> :refreshClause <><br> :metricsQueryType 0<br> }<br> </pre><br>|
+```sql
+                                           QUERY PLAN
+-------------------------------------------------------------------------------------------------
+ Gather Motion 2:1  (slice2; segments: 2)  (cost=0.00..862.00 rows=1 width=28)
+   ->  Hash Join  (cost=0.00..862.00 rows=1 width=28)
+         Hash Cond: (bar.empname = foo.empname)
+         ->  Redistribute Motion 2:2  (slice1; segments: 2)  (cost=0.00..431.00 rows=1 width=16)
+               Hash Key: bar.empname
+               ->  Seq Scan on bar  (cost=0.00..431.00 rows=1 width=16)
+                     Filter: (empname = 'Rambo'::text)
+         ->  Hash  (cost=431.00..431.00 rows=1 width=12)
+               ->  Seq Scan on foo  (cost=0.00..431.00 rows=1 width=12)
+                     Filter: (empname = 'Rambo'::text)
+ Optimizer: Pivotal Optimizer (GPORCA)
+```
