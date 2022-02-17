@@ -315,7 +315,7 @@ EXPLAIN SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.em
 ```
 
 Parse Tree
-```json
+```js
 parse tree:
 DETAIL:     {QUERY
    :commandType 1
@@ -627,7 +627,7 @@ DETAIL:     {QUERY
    }
 ```
 
-```json
+```js
 rewritten parse tree:
 DETAIL:  (
    {QUERY
@@ -995,7 +995,7 @@ DETAIL:  (
 </dxl:Query>
 ```
 
-```json
+```js
 Algebrized query:
 +--CLogicalSelect
    |--CLogicalNAryJoin
@@ -1009,7 +1009,7 @@ Algebrized query:
       +--CScalarConst (3894216960.000)
 ```
 
-```json
+```js
 Algebrized preprocessed query:
 +--CLogicalNAryJoin
    |--CLogicalSelect
@@ -1026,7 +1026,7 @@ Algebrized preprocessed query:
       |--CScalarIdent "empname" (0)
       +--CScalarIdent "empname" (9)
 ```
-```json
+```js
 +--CLogicalInnerJoin
    |--CLogicalSelect
    |  |--CLogicalGet "foo" ("foo"), Columns: ["empname" (0), "empid" (1), "ctid" (2), "xmin" (3), "cmin" (4), "xmax" (5), "cmax" (6), "tableoid" (7), "gp_segment_id" (8)] Key sets: {[2,8]}   rows:1   width:42  rebinds:1   origin: [Grp:0, GrpExpr:0]
@@ -1043,7 +1043,7 @@ Algebrized preprocessed query:
       +--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
 ```
 
-```json
+```js
 +--CPhysicalInnerHashJoin   cost:-0.500000
    |--CPhysicalFilter   rows:1   width:46  rebinds:1   cost:431.000044   origin: [Grp:8, GrpExpr:1]
    |  |--CPhysicalTableScan "bar" ("bar")   rows:1   width:46  rebinds:1   cost:431.000013   origin: [Grp:5, GrpExpr:1]
@@ -1059,7 +1059,7 @@ Algebrized preprocessed query:
       |--CScalarIdent "empname" (0)   origin: [Grp:1, GrpExpr:0]
       +--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
 ```
-```json
+```js
 +--CPhysicalMotionGather(master)   rows:1   width:88  rebinds:1   cost:862.000884   origin: [Grp:10, GrpExpr:5]
    +--CPhysicalInnerHashJoin   rows:1   width:88  rebinds:1   cost:862.000759   origin: [Grp:10, GrpExpr:3]
       |--CPhysicalMotionHashDistribute HASHED: [ CScalarIdent "empname" (9), nulls colocated ], opfamilies: (1995,1.0),   rows:1   width:46  rebinds:1   cost:431.000075   origin: [Grp:8, GrpExpr:4]
