@@ -302,7 +302,7 @@ CREATE TABLE BAR (empName text, empLocation text) DISTRIBTUED RANDOMLY;
 ```
 
 ```sql
-EXPLAIN SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';
+SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';
 ```
 The following trees represent the state of the query tree during it's life cycle
 ### (1) Parse Tree
@@ -663,6 +663,13 @@ DETAIL:     {QUERY
    :parentStmtType false
    }
 ```
+
+### Exercise:
+1) What are the input parameters to the function `exec_simple_query`? Print them.
+2) Find out the methods used to parse and rewrite the query?
+3) What is a `:commandType 1`? What are the different values for it?
+4) Write some queries which fails during Parsing?
+5) Analyze parse tree for `SELECT FOO.empName FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';` and identify the differences and why?
 ### (2) Rewritten Parse Tree
 * There is no difference in `Parse Tree` and `Rewritten Parse Tree` in this particular case
 
@@ -986,7 +993,7 @@ DETAIL:  (
    }
 )
 ```
-### Query DXL
+### (3) Query DXL
 ```xml
 <dxl:Query>
   <dxl:OutputColumns>
