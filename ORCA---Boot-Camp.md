@@ -663,7 +663,16 @@ DETAIL:     {QUERY
    :parentStmtType false
    }
 ```
-### Rewritten Parse Tree
+### (2) Rewritten Parse Tree
+* There is no difference in `Parse Tree` and `Rewritten Parse Tree` in this particular case
+
+In order to view the rewritten parse tree, do the following:
+```sql
+set debug_print_rewritten=on;
+set client_min_messages=log;
+SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';
+```
+
 ```js
 rewritten parse tree:
 DETAIL:  (
