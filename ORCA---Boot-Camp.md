@@ -2,7 +2,7 @@
 
 ### Setup your GitHub SSH keys
 
-* Refer [Check for existing SSH Keys](https://docs.github.com/en/enterprise-server@3.0/authentication/connecting-to-github-with-ssh/checking-for-existing-ssh-keys)
+* Refer [Check for existing SSH Keys or Create them](https://docs.github.com/en/enterprise-server@3.0/authentication/connecting-to-github-with-ssh/checking-for-existing-ssh-keys)
 * Install Git on your machine
 
 ### Clone the Greenplum Repository
@@ -109,7 +109,7 @@ source ~/workspace/gpdb/gpAux/gpdemo/gpdemo-env.sh
 
 ```sql
 psql
-bchaudhary=# SELECT 1;
+SELECT 1;
 ?column?
 ----------
         1
@@ -195,6 +195,19 @@ https://www.postgresql.org/docs/current/using-explain.html
 3. What are the other enums which has Scan in them (T_xxxxScan) in Plan nodes
 4. Try out few setups and queries which uses Index Scan, Bitmap Scan, External Scan, etc.
 5. What is the difference between EXPLAIN and EXPLAIN ANALYZE? What more information does EXPLAIN ANALYZE show?
+6. Open 2 terminals, and _DO NOT_ connect to the database
+   1. List the processes on your system which has both `postgres` and `con` in them
+      Ex: On macOS, run the command `ps -ef | egrep postgres | egrep con`
+   2. Start a `psql` session, and then run the command on the other terminal to the list the processes. Do you see any entries?
+   3. On the `psql session`, now run `SELECT pg_backend_end()` and list the processes
+      1. Do you see a process with the same pid as listed by `SELECT pg_backend_pid()`?
+      2. Run the query `SELECT * from pg_stat_activity` and see the value of `sess_id` column. Does it match with `conXX` number on the other terminal?
+         1. Read about the `pg_stat_activity` catalog table.
+      3. On what port is the process listed by `pg_backend_pid` running?
+         1. Is that port representing the process at Greenplum Master or Greenplum Segment? 
+         (Hint: Table `gp_segment_configuration` if you want to see which port is associated with which segment)
+   4. On the `psql session`, now run the command `CREATE TABLE bootcamp (a int);`
+       1. Run the command to list the process, what all ports do we see the process running on? Which segment / master do these port indicate?
 
 # What is a high level flow for a query?
 
