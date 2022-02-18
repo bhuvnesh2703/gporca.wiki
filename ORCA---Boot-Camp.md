@@ -336,32 +336,34 @@ The following trees represent the state of the above sql query during it's life 
   * Projection: All the Columns of FOO and BAR are requested (or a.k.a projected)
     * `SELECT *`, where `*` represents all the columns.
 
-* If you look at the below parse tree, it's the same SQL query but represented by QUERY node
+* If you look at the below parse tree, it's the same SQL query but represented by QUERY node.
   * 3 `RTE` are referred in `rtable` list, `RTE` stands for `Range Table Entries`, and it represents the relations
     * You could see the name `:aliasname foo` and `:aliasname bar`. The other members in RTE node are basically the metadata for the table.
     * Note: The `RTE` entries could be the relation which are used in the query, or intermediate relations created by the parser
-  * Join Condition: Found under the node `JOINEXPR`
-    * `larg` or left argument is the relation referred by `RTE 1`, i.e FOO
-    * `rarg` or right argument is the relation referred by `RTE 2`, i.e BAR
-    * `rtindex` is the index into the `rtable` list which contains `RTE`
-    * `quals` containing `OPEXPR` is the join condition which refers to `FOO.empName=BAR.empName`
-      * `OPEXPR` contains `args` which has 2 `VARS`
-      * `:varno 1` identifies which RTE this column / variable is coming from, in this case RTE at index 1, i.e FOO
-      * `:varno 2` identifies which RTE this column / variable is coming from, in this case RTE at index 2, i.e BAR
-      * `varattno 1` indicates the first column for `FOO`, check `:colnames ("empname" "empid")` in `RTE`  for Foo 
-      * `varattno 1` indicates the first column for `BAR`, check `:colnames :colnames ("empname" "emplocation")` in `RTE` for BAR
-      * So basically `FOO.empName=BAR.empName`
-  * Filter Condition: `quals` under `FROMEXPR` contains `OPEXPR` which is the filter condition
-    * `OPEXPR` contains `args` which has 
-      * 1 VAR corresponding to `varno 1`, `varattno 1` which is FOO.empName
-      * 1 CONST (Constant) corresponding to `'Rambo'`
-      * So, basically `FOO.empName='Rambo'`
-  * Projection:
+  * Join Tree `:jointree` contains the FROM part of the query (i.e `FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo'` ) where
+    * Join Condition: Found under the node `:jointree` -> `FROMEXPR` -> `JOINEXPR`
+      * `larg` or left argument is the relation referred by `RTE 1`, i.e FOO
+      * `rarg` or right argument is the relation referred by `RTE 2`, i.e BAR
+      * `rtindex` is the index into the `rtable` list which contains `RTE`
+      * `quals` containing `OPEXPR` is the join condition which refers to `FOO.empName=BAR.empName`
+        * `OPEXPR` contains `args` which has 2 `VARS`
+        * `:varno 1` identifies which RTE this column / variable is coming from, in this case RTE at index 1, i.e FOO
+        * `:varno 2` identifies which RTE this column / variable is coming from, in this case RTE at index 2, i.e BAR
+        * `varattno 1` indicates the first column for `FOO`, check `:colnames ("empname" "empid")` in `RTE`  for Foo 
+        * `varattno 1` indicates the first column for `BAR`, check `:colnames :colnames ("empname" "emplocation")` in `RTE` for BAR
+        * So basically `FOO INNER JOIN BAR on FOO.empName=BAR.empName`
+    * Filter Condition under `:jointree`: `quals` under `FROMEXPR` contains `OPEXPR` which is the filter condition where
+      * `OPEXPR` contains `args` which has 
+        * 1 VAR corresponding to `varno 1`, `varattno 1` which is FOO.empName
+        * 1 CONST (Constant) corresponding to `'Rambo'`
+        * So, basically `FOO.empName='Rambo'`
+  * Projection / Target List contains the columns projected in the query `SELECT *`
     * Refer to the `:targetList` containing references to `varno 3`. Target List refers to columns output by this node
     * It has 4 entries for the columns, varattno 1 to 4.
     * `varno 3` refers to the RTE at index 3 i.e `:aliasname unnamed_join` in `rtable` list
     * `aliasname unnamed_join` contains the columns `:colnames ("empname" "empid" "empname" "emplocation")`
     * Parser created this entry to represent the join between FOO and BAR.
+  * So, in this case, `Join Tree`, `Projection / Target List` node explained above are the primary objects which contains references to other supporting members like `rtable`
     
 The SQL is equivalent to the Parse Tree, just converted into a QUERY Node. In order to view the parse tree, do the following:
 ```sql
@@ -1039,6 +1041,20 @@ Note: Instead of rewritten parse tree, will use the term `query tree` going forw
   * Converting Distinct clause to Grouping clause
   * Pulling up Having clause into a Select
   * Normalization of Group by and Window Operators project list
+* For the query in consideration, as we noted during `Parse Tree` analysis, `Join Tree` and the `Projection List` were the primary members holding the crux of the query supported by members like `rtable`. In the DXL representation below,
+  * The content between `<dxl:LogicalSelect>` represent `FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';`
+    * The `LogicalSelect` has primarily 2 childs, i.e 
+      * `<dxl:Comparison` element that represents `FOO.empName='Rambo'`
+      * `<dxl:LogicalJoin JoinType="Inner">` element that represents the join condition and relation involved i.e `FOO INNER JOIN BAR on FOO.empName=BAR.empName`
+        * `CLogicalJoin` operator and its `JoinType` indicates that it's a join `INNER JOIN`
+        * The 1st child is a `LogicalGet` element that indicates its a scan from a table. i.e from `FOO`
+        * The 2nd child is another `LogicalGet` element that indicates its a scan from a table. i.e from `BAR`
+        * The 3rd child is the `Comparision` element that indicates the join condition. i.e. `ON FOO.empName=BAR.empName`
+        * So, it's equivalent to `FOO INNER JOIN BAR on FOO.empName=BAR.empName`
+  * The dxl content between `<dxl:OutputColumns>` and `</dxl:OutputColumns>` is the projection / target list corresponding to `SELECT *`
+    * The projection list contains 4 columns in query tree which is represented here in dxl representation. (FOO and BAR has 2 user columns each, so total 4)
+    * `OutputColumns` element is on top of the `LogicalSelect` and filters out only the required 4 columns as per the query.
+      * A table may have multiple columns and it has several system columns like `ctid`, `xmin`, `xmax`, `cmax`, `tableoid` and `gp_segment_id` which in this are not projected, so they should be excluded.
 ```xml
 <dxl:Query>
   <dxl:OutputColumns>
