@@ -207,7 +207,10 @@ https://www.postgresql.org/docs/current/using-explain.html
          1. Is that port representing the process at Greenplum Master or Greenplum Segment? 
          (Hint: Table `gp_segment_configuration` if you want to see which port is associated with which segment)
    4. On the `psql session`, now run the command `CREATE TABLE bootcamp (a int);`
-       1. Run the command to list the process, what all ports do we see the process running on? Which segment / master do these port indicate?
+       1. Run the command to list the process, what all ports do you see the process running on? Which segment / master do these port indicate?
+       2. Attach to the backend process which you see on the terminal which is running on a segment, and attach to the another process running at master. 
+       3. Put a breakpoint at `standard_planner`
+       4. Run the query `EXPLAIN SELECT * FROM bootcamp;`? Does it hit the breakpoint at the Master Process or the Segment Process?
 
 # What is a high level flow for a query?
 
