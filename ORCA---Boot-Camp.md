@@ -684,15 +684,16 @@ DETAIL:     {QUERY
 ### Exercise:
 1) What are the input parameters to the function `exec_simple_query`? Print them. (Ex: In LLDB you could do : p variable_name)
 2) What is `nodeToString` function used for, what all nodes can you print using it? (Ex: In LLDB / GDB you could use it like: p nodeToString(parsetree_list))
-   * If the content printed is lengthy, it may be trimmed, you set the following parameter for lldb
-      ```lldb
-           setting set target.max-string-summary-length 10000
-      ```
-      Put it in `~/.lldbinit` so that you don't have to set it every time.
-3) Navigate and understand the methods used to parse and rewrite the query?
+   1) Also, try using `p pretty_format_node_dump(nodeToString(parsetree_list))`
+      * If the content printed is lengthy, it may be trimmed, you set the following parameter for lldb
+         ```lldb
+              setting set target.max-string-summary-length 10000
+         ```
+         Put it in `~/.lldbinit` so that you don't have to set it every time.
+3) Navigate and understand the methods used to parse and rewrite the query? What are the main functions?
 4) What is a `:commandType 1`? What are the different values for it?
 5) Read about the [query tree](https://www.postgresql.org/docs/current/querytree.html)
-6) Write some queries which fails during Parsing?
+6) Write some queries which fails during Parsing, identify the related checks in code for it.
 7) Analyze parse tree for `SELECT FOO.empName FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';` and identify the differences with the original query and rationale behind them?
 8) What is `:resjunk`, `:vartype`, `:opno`, `:opresulttype` in the parse tree?
 9) Play with queries using sort operation (i.e order by column) to see what members in the QUERY node are populated and understand them.
@@ -1029,7 +1030,15 @@ DETAIL:  (
 Exercise:
 1) Write a SQL query where you see a difference in `Parse Tree` and `Rewritten Parse Tree`?
 
-### (3) Query DXL
+### (3) Query DXL 
+Note: Instead of rewritten parse tree, will use the term `query tree` going forward.
+* The file `CTranslatorQueryToDXL.cpp` as the name might suggest contains the driving code for `query tree to dxl translation`.
+* `Query Tree` To `DXL` translation is invoked via `COptTasks::OptimizeTask` by calling `query_to_dxl_translator->TranslateQueryToDXL();`
+* In `COptTasks::OptimizeTask`, prior to translating the query tree into dxl representation, the query tree is sent for Normalization while creating the object for `query_to_dxl_translator`. During normalization the following modification to the query tree are done:
+  * Flattening join alias vars
+  * Converting Distinct clause to Grouping clause
+  * Pulling up Having clause into a Select
+  * Normalization of Group by and Window Operators project list
 ```xml
 <dxl:Query>
   <dxl:OutputColumns>
