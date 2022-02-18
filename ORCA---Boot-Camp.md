@@ -312,7 +312,7 @@ DETAIL:  Feature not supported: Queries on master-only tables
 [[images/QueryLifeEndToEndORCA.jpg]]
 
 ### Visual Representation after each phase for Query Life Cycle
-Here is the setup 
+Here is the setup:
 ```sql
 CREATE TABLE FOO (empName text, empId int) DISTRIBUTED BY (empName);
 CREATE TABLE BAR (empName text, empLocation text) DISTRIBTUED RANDOMLY;
@@ -321,7 +321,7 @@ CREATE TABLE BAR (empName text, empLocation text) DISTRIBTUED RANDOMLY;
 ```sql
 SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';
 ```
-The following trees represent the state of the query tree during it's life cycle
+The following trees represent the state of the above sql query during it's life cycle
 ### (1) Parse Tree
 * Incoming SQL query is checked for syntax and is converted to the data structure represented by QUERY node
 * Refer to `typedef struct Query` in `parsenodes.h` to understand the meaning of different nodes
@@ -691,12 +691,13 @@ DETAIL:     {QUERY
       Put it in `~/.lldbinit` so that you don't have to set it every time.
 3) Navigate and understand the methods used to parse and rewrite the query?
 4) What is a `:commandType 1`? What are the different values for it?
-5) Write some queries which fails during Parsing?
-6) Analyze parse tree for `SELECT FOO.empName FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';` and identify the differences with the original query and rationale behind them?
-7) What is `:resjunk`, `:vartype`, `:opno`, `:opresulttype` in the parse tree?
-8) Play with queries using sort operation (i.e order by column) to see what members in the QUERY node are populated and understand them.
-9) Play with queries using limit operation (i.e limit <number>) to see what members in the QUERY node are populated and understand them.
-10) Write queries on the catalog table hinted below and see how you could correlate the information in the parse tree for the below entries
+5) Read about the [query tree](https://www.postgresql.org/docs/current/querytree.html)
+6) Write some queries which fails during Parsing?
+7) Analyze parse tree for `SELECT FOO.empName FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';` and identify the differences with the original query and rationale behind them?
+8) What is `:resjunk`, `:vartype`, `:opno`, `:opresulttype` in the parse tree?
+9) Play with queries using sort operation (i.e order by column) to see what members in the QUERY node are populated and understand them.
+10) Play with queries using limit operation (i.e limit <number>) to see what members in the QUERY node are populated and understand them.
+11) Write queries on the catalog table hinted below and see how you could correlate the information in the parse tree for the below entries
     1) `:relid 124176` -> `Relation: pg_class, Column: oid`
     2) `:vartype 25` -> `Relation: pg_type, Column oid`
     3) `:opfuncid 67` -> `Relation: pg_proc, Column oid`
@@ -1024,6 +1025,10 @@ DETAIL:  (
    }
 )
 ```
+
+Exercise:
+1) Write a SQL query where you see a difference in `Parse Tree` and `Rewritten Parse Tree`?
+
 ### (3) Query DXL
 ```xml
 <dxl:Query>
