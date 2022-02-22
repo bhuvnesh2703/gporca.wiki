@@ -1041,6 +1041,15 @@ Note: Instead of rewritten parse tree, will use the term `query tree` going forw
   * Converting Distinct clause to Grouping clause
   * Pulling up Having clause into a Select
   * Normalization of Group by and Window Operators project list
+  Note: Refer to the function: `CQueryMutators::NormalizeQuery`
+* There query could be of the types supported by `typedef enum CmdType`, ORCA supports the below 4 and fallbacks to planner for anything else. For the query in consideration the `commandType` is `1`. i.e. `CMD_SELECT`
+  * CMD_SELECT
+    * SELECT (Ex: SELECT * FROM table)
+    * CTAS (Ex: CREATE TABLE mytable AS SELECT * FROM yourtable)
+  * CMD_DELETE (Ex: DELETE FROM mytable)
+  * CMD_UPDATE (Ex: UPDATE mytable SET col=10;)
+  * CMD_INSERT (Ex: INSERT INTO mytable SELECT 1)
+  Note: Refer to the function: `CTranslatorQueryToDXL::TranslateQueryToDXL()`
 * For the query in consideration, as we noted during `Parse Tree` analysis, `Join Tree` and the `Projection List` were the primary members holding the crux of the query supported by members like `rtable`. In the DXL representation below,
   * The content between `<dxl:LogicalSelect>` represent `FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';`
     * The `LogicalSelect` has primarily 2 childs, i.e 
@@ -1056,6 +1065,7 @@ Note: Instead of rewritten parse tree, will use the term `query tree` going forw
     * `OutputColumns` element is on top of the `LogicalSelect` and filters out only the required 4 columns as per the query.
       * A table may have multiple columns and it has several system columns like `ctid`, `xmin`, `xmax`, `cmax`, `tableoid` and `gp_segment_id` which in this are not projected, so they should be excluded.
 ```xml
+DXL Representation of Query Tree
 <dxl:Query>
   <dxl:OutputColumns>
     <dxl:Ident ColId="1" ColName="empname" TypeMdid="0.25.1.0"/>
