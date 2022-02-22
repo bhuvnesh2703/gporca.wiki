@@ -1034,7 +1034,7 @@ Exercise:
 
 ### (3) Query DXL 
 Note: Instead of rewritten parse tree, will use the term `query tree` going forward.
-* The file `CTranslatorQueryToDXL.cpp` as the name might suggest contains the driving code for `query tree to dxl translation`.
+* The file `CTranslatorQueryToDXL.cpp` as the name suggest contains the driving code for `query tree to dxl translation`.
 * `Query Tree` To `DXL` translation is invoked via `COptTasks::OptimizeTask` by calling `query_to_dxl_translator->TranslateQueryToDXL();`
 * In `COptTasks::OptimizeTask`, prior to translating the query tree into dxl representation, the query tree is sent for Normalization while creating the object for `query_to_dxl_translator`. During normalization the following modification to the query tree are done:
   * Flattening join alias vars
