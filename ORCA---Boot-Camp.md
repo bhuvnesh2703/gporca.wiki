@@ -1162,8 +1162,9 @@ Excercise:
    ```
     Note: -T 101001 or `EopttracePrintPlan` prints the Physical Plan for the query in minidump. Refer to `libnaucrates/include/naucrates/traceflags/traceflags.h` for viewing the traceflags available.
 4) What are traceflags? Can you run the minidump again to print the Algebrized query too? (Hint: `EopttracePrintQuery`)
+5) Review `COptimizer::PdxlnOptimize`, if `optimizer_minidump=always` is set, where does the serialization to dxl occur? (Attach a breakpoint to view)
 
-### Algebrized query
+### (4) Algebrized query
 ```js
 Algebrized query:
 +--CLogicalSelect
@@ -1177,7 +1178,7 @@ Algebrized query:
       |--CScalarIdent "empname" (0)
       +--CScalarConst (3894216960.000)
 ```
-### Algebrized preprocessed query
+### (5) Algebrized preprocessed query
 ```js
 Algebrized preprocessed query:
 +--CLogicalNAryJoin
@@ -1195,7 +1196,7 @@ Algebrized preprocessed query:
       |--CScalarIdent "empname" (0)
       +--CScalarIdent "empname" (9)
 ```
-### Exploration
+### (6) Exploration
 ```js
 +--CLogicalInnerJoin
    |--CLogicalSelect
@@ -1212,7 +1213,7 @@ Algebrized preprocessed query:
       |--CScalarIdent "empname" (0)   origin: [Grp:1, GrpExpr:0]
       +--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
 ```
-### Implementation
+### (7) Implementation
 ```js
 +--CPhysicalInnerHashJoin   cost:-0.500000
    |--CPhysicalFilter   rows:1   width:46  rebinds:1   cost:431.000044   origin: [Grp:8, GrpExpr:1]
@@ -1229,7 +1230,7 @@ Algebrized preprocessed query:
       |--CScalarIdent "empname" (0)   origin: [Grp:1, GrpExpr:0]
       +--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
 ```
-### Optimization
+### (8) Optimization
 ```js
 +--CPhysicalMotionGather(master)   rows:1   width:88  rebinds:1   cost:862.000884   origin: [Grp:10, GrpExpr:5]
    +--CPhysicalInnerHashJoin   rows:1   width:88  rebinds:1   cost:862.000759   origin: [Grp:10, GrpExpr:3]
@@ -1248,7 +1249,7 @@ Algebrized preprocessed query:
          |--CScalarIdent "empname" (0)   origin: [Grp:1, GrpExpr:0]
          +--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
 ```
-### Plan DXL
+### (9) Plan DXL
 ```xml
 <dxl:Plan Id="0" SpaceSize="0">
   <dxl:GatherMotion InputSegments="0,1" OutputSegments="-1">
@@ -1385,7 +1386,7 @@ Algebrized preprocessed query:
   </dxl:GatherMotion>
 </dxl:Plan>
 ```
-### Planned Statement
+### (10) Planned Statement
 ```js
 plan:
 DETAIL:     {PLANNEDSTMT
