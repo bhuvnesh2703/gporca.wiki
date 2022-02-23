@@ -702,6 +702,7 @@ DETAIL:     {QUERY
    :parentStmtType false
    }
 ```
+
 </details>
 ### Exercise:
 
@@ -742,7 +743,7 @@ SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='R
 ```
 
 <details>
-  <summary>Click to expand! Rewritten Parse Tree</summary>
+  <summary><b>Click to expand! Rewritten Parse Tree</summary>
 
 ```js
 rewritten parse tree:
@@ -1057,6 +1058,7 @@ DETAIL:  (
    }
 )
 ```
+
 </details>
 Exercise:
 
@@ -1135,7 +1137,7 @@ Note: Instead of rewritten parse tree, will use the term `query tree` going forw
   * The minidump file also contains the Serialized Plan and Serialized Metadata Sections which are not shown below.
 
 <details>
-  <summary>Click to expand! DXL Representation of Query Tree</summary>
+  <summary><b>Click to expand! DXL Representation of Query Tree</summary>
 
 ```xml
 DXL Representation of Query Tree
@@ -1191,6 +1193,7 @@ DXL Representation of Query Tree
   </dxl:LogicalSelect>
 </dxl:Query>
 ```
+
 </details>
 
 Excercise:
@@ -1311,7 +1314,7 @@ Algebrized preprocessed query:
 ### (9) Plan DXL
 
 <details>
-  <summary>Click to expand! DXL Representation of Plan</summary>
+  <summary><b>Click to expand! DXL Representation of Plan</summary>
 
 ```xml
 <dxl:Plan Id="0" SpaceSize="0">
@@ -1449,12 +1452,14 @@ Algebrized preprocessed query:
   </dxl:GatherMotion>
 </dxl:Plan>
 ```
+
 </details>
 
 ### (10) Planned Statement
 
 <details>
-  <summary>Click to expand! Planned Statement </summary>
+ <summary><b>Click to expand! Planned Statement </b></summary>
+
 ```js
 plan:
 DETAIL:     {PLANNEDSTMT
@@ -2148,7 +2153,9 @@ DETAIL:     {PLANNEDSTMT
    :metricsQueryType 0
    }
 ```
+
 </details>
+
 ### Planned Statement (Printed by Explain)
 
 ```sql
@@ -2166,4 +2173,3 @@ DETAIL:     {PLANNEDSTMT
                      Filter: (empname = 'Rambo'::text)
  Optimizer: Pivotal Optimizer (GPORCA)
 ```
-
