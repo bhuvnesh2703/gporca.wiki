@@ -1078,7 +1078,7 @@ Note: Instead of rewritten parse tree, will use the term `query tree` going forw
   1) Create CDXLNode representation of the Query Tree Nodes bottom up.
   2) Create the Serialization functions, example `CDXLTableDescr.cpp` to enable writing to the minidump file
   3) Create Deserialization functions, ex: as listed in `CParseHandlerTableDescr.cpp` to enable reading from the minidump file
-* In order to view the below serialized DXL Representation of the query tree, do the following:
+* In order to view the below serialized DXL Representation (generate the minidump) of the query tree, do the following:
   ```sql
   --- 1. Set the GUC which will serialize the CDXLNode's
   set optimizer_minidump=always;
