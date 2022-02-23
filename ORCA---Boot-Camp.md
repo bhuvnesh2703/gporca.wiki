@@ -32,6 +32,15 @@ git remote add <some-name> git@github.com:<your-github-userid>/gpdb
 git remote -v
 ```
 
+### ALL THE EXAMPLES BELOW ARE ON THE BRANCH 6X_STABLE
+
+* Switch to branch 6X_STABLE to continue the rest of the work
+
+```bash
+cd ~/workspace/gpdb
+git checkout 6X_STABLE
+```
+
 ### Install dependencies for your operating systems
 
 * [macOS](https://github.com/greenplum-db/gpdb/blob/master/README.macOS.md)
@@ -204,13 +213,13 @@ https://www.postgresql.org/docs/current/using-explain.html
       2. Run the query `SELECT * from pg_stat_activity` and see the value of `sess_id` column. Does it match with `conXX` number on the other terminal?
          1. Read about the `pg_stat_activity` catalog table.
       3. On what port is the process listed by `pg_backend_pid` running?
-         1. Is that port representing the process at Greenplum Master or Greenplum Segment? 
-         (Hint: Table `gp_segment_configuration` if you want to see which port is associated with which segment)
+         1. Is that port representing the process at Greenplum Master or Greenplum Segment?
+            (Hint: Table `gp_segment_configuration` if you want to see which port is associated with which segment)
    4. On the `psql session`, now run the command `CREATE TABLE bootcamp (a int);`
-       1. Run the command to list the process, what all ports do you see the process running on? Which segment / master do these port indicate?
-       2. Attach to the backend process which you see on the terminal which is running on a segment, and attach to the another process running at master. 
-       3. Put a breakpoint at `standard_planner`
-       4. Run the query `EXPLAIN SELECT * FROM bootcamp;`? Does it hit the breakpoint at the Master Process or the Segment Process?
+      1. Run the command to list the process, what all ports do you see the process running on? Which segment / master do these port indicate?
+      2. Attach to the backend process which you see on the terminal which is running on a segment, and attach to the another process running at master.
+      3. Put a breakpoint at `standard_planner`
+      4. Run the query `EXPLAIN SELECT * FROM bootcamp;`? Does it hit the breakpoint at the Master Process or the Segment Process?
 
 # What is a high level flow for a query?
 
@@ -312,7 +321,9 @@ DETAIL:  Feature not supported: Queries on master-only tables
 [[images/QueryLifeEndToEndORCA.jpg]]
 
 ### Visual Representation after each phase for Query Life Cycle
+
 Here is the setup:
+
 ```sql
 CREATE TABLE FOO (empName text, empId int) DISTRIBUTED BY (empName);
 CREATE TABLE BAR (empName text, empLocation text) DISTRIBUTED RANDOMLY;
@@ -321,11 +332,15 @@ CREATE TABLE BAR (empName text, empLocation text) DISTRIBUTED RANDOMLY;
 ```sql
 SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';
 ```
+
 The following trees represent the state of the above sql query during it's life cycle
+
 ### (1) Parse Tree
+
 * Incoming SQL query is checked for syntax and is converted to the data structure represented by QUERY node
 * Refer to `typedef struct Query` in `parsenodes.h` to understand the meaning of different nodes
 * What do we know for the query `EXPLAIN SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';`
+
   * 2 Tables are being joined:
     * `BAR`
     * `FOO`
@@ -335,8 +350,8 @@ The following trees represent the state of the above sql query during it's life 
     * `FOO.empName='Rambo'`
   * Projection: All the Columns of FOO and BAR are requested (or a.k.a projected)
     * `SELECT *`, where `*` represents all the columns.
-
 * If you look at the below parse tree, it's the same SQL query but represented by QUERY node.
+
   * 3 `RTE` are referred in `rtable` list, `RTE` stands for `Range Table Entries`, and it represents the relations
     * You could see the name `:aliasname foo` and `:aliasname bar`. The other members in RTE node are basically the metadata for the table.
     * Note: The `RTE` entries could be the relation which are used in the query, or intermediate relations created by the parser
@@ -349,11 +364,11 @@ The following trees represent the state of the above sql query during it's life 
         * `OPEXPR` contains `args` which has 2 `VARS`
         * `:varno 1` identifies which RTE this column / variable is coming from, in this case RTE at index 1, i.e FOO
         * `:varno 2` identifies which RTE this column / variable is coming from, in this case RTE at index 2, i.e BAR
-        * `varattno 1` indicates the first column for `FOO`, check `:colnames ("empname" "empid")` in `RTE`  for Foo 
+        * `varattno 1` indicates the first column for `FOO`, check `:colnames ("empname" "empid")` in `RTE`  for Foo
         * `varattno 1` indicates the first column for `BAR`, check `:colnames :colnames ("empname" "emplocation")` in `RTE` for BAR
         * So basically `FOO INNER JOIN BAR on FOO.empName=BAR.empName`
     * Filter Condition under `:jointree`: `quals` under `FROMEXPR` contains `OPEXPR` which is the filter condition where
-      * `OPEXPR` contains `args` which has 
+      * `OPEXPR` contains `args` which has
         * 1 VAR corresponding to `varno 1`, `varattno 1` which is FOO.empName
         * 1 CONST (Constant) corresponding to `'Rambo'`
         * So, basically `FOO.empName='Rambo'`
@@ -364,13 +379,15 @@ The following trees represent the state of the above sql query during it's life 
     * `aliasname unnamed_join` contains the columns `:colnames ("empname" "empid" "empname" "emplocation")`
     * Parser created this entry to represent the join between FOO and BAR.
   * So, in this case, `Join Tree`, `Projection / Target List` node explained above are the primary objects which contains references to other supporting members like `rtable`
-    
+
 The SQL is equivalent to the Parse Tree, just converted into a QUERY Node. In order to view the parse tree, do the following:
+
 ```sql
 set debug_print_parse=on;
 set client_min_messages=log;
 SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';
 ```
+
 ```js
 parse tree:
 DETAIL:     {QUERY
@@ -684,14 +701,16 @@ DETAIL:     {QUERY
 ```
 
 ### Exercise:
+
 1) What are the input parameters to the function `exec_simple_query`? Print them. (Ex: In LLDB you could do : p variable_name)
 2) What is `nodeToString` function used for, what all nodes can you print using it? (Ex: In LLDB / GDB you could use it like: p nodeToString(parsetree_list))
    1) Also, try using `p pretty_format_node_dump(nodeToString(parsetree_list))`
       * If the content printed is lengthy, it may be trimmed, you set the following parameter for lldb
-         ```lldb
-              setting set target.max-string-summary-length 10000
-         ```
-         Put it in `~/.lldbinit` so that you don't have to set it every time.
+        ```lldb
+             setting set target.max-string-summary-length 10000
+        ```
+
+        Put it in `~/.lldbinit` so that you don't have to set it every time.
 3) Navigate and understand the methods used to parse and rewrite the query? What are the main functions?
 4) What is a `:commandType 1`? What are the different values for it?
 5) Read about the [query tree](https://www.postgresql.org/docs/current/querytree.html)
@@ -705,10 +724,13 @@ DETAIL:     {QUERY
     2) `:vartype 25` -> `Relation: pg_type, Column oid`
     3) `:opfuncid 67` -> `Relation: pg_proc, Column oid`
     4) `:opno 98` -> `Relation: pg_operator, Column oid`
+
 ### (2) Rewritten Parse Tree
+
 * There is no difference in `Parse Tree` and `Rewritten Parse Tree` in this particular case
 
 In order to view the rewritten parse tree, do the following:
+
 ```sql
 set debug_print_rewritten=on;
 set client_min_messages=log;
@@ -1030,17 +1052,20 @@ DETAIL:  (
 ```
 
 Exercise:
+
 1) Write a SQL query where you see a difference in `Parse Tree` and `Rewritten Parse Tree`?
 
 ### (3) Query DXL
+
 Note: Instead of rewritten parse tree, will use the term `query tree` going forward.
+
 * At a high level, the process is,
   1) Create an equivalent CDXLNode representation of the query tree Nodes bottom up.
   2) The Serialization helpers, ex: `CDXLTableDescr.cpp` to enable writing to the minidump file if `optimizer_minidump=always`
   3) The Deserialization helpers, ex: as listed in `CParseHandlerTableDescr.cpp` to enable reading from the minidump file
 * Why Query DXL representation?
   * The intent is to allow pluggable interface for ORCA,i.e. if a xml file (i.e. minidump file) containing the serialized representation of the query is provided, one does not need
-  a running database to generate the plan.
+    a running database to generate the plan.
   * It could be plugged to any database provided the translating functions (i.e. query tree to dxl and dxl to planned statement) are written for the database.
 * The file `CTranslatorQueryToDXL.cpp` as the name suggest, it contains the driving code for `query tree to dxl translation`.
 * `Query Tree` To `DXL` translation is invoked via `COptTasks::OptimizeTask` by calling `query_to_dxl_translator->TranslateQueryToDXL();`
@@ -1049,7 +1074,7 @@ Note: Instead of rewritten parse tree, will use the term `query tree` going forw
   * Converting Distinct clause to Grouping clause
   * Pulling up Having clause into a Select
   * Normalization of Group by and Window Operators project list
-  Note: Refer to the function: `CQueryMutators::NormalizeQuery`
+    Note: Refer to the function: `CQueryMutators::NormalizeQuery`
 * The query could be of the types supported by `typedef enum CmdType`, ORCA supports the below 4 and fallbacks to planner for anything else. For the query in consideration the `commandType` is `1`. i.e. `CMD_SELECT`
   * CMD_SELECT
     * SELECT (Ex: SELECT * FROM table)
@@ -1057,11 +1082,11 @@ Note: Instead of rewritten parse tree, will use the term `query tree` going forw
   * CMD_DELETE (Ex: DELETE FROM mytable)
   * CMD_UPDATE (Ex: UPDATE mytable SET col=10;)
   * CMD_INSERT (Ex: INSERT INTO mytable SELECT 1)
-  Note: Refer to the function: `CTranslatorQueryToDXL::TranslateQueryToDXL()`
+    Note: Refer to the function: `CTranslatorQueryToDXL::TranslateQueryToDXL()`
 * During "Query Tree to DXL Translation" the operators are represented using an `CDXLNode` class object. Refer to `CDXLNode.cpp` for available constructors.
 * For the query in consideration, as we noted during `Parse Tree` analysis, `Join Tree` and the `Projection List` were the primary members holding the crux of the query supported by members like `rtable`. In the DXL representation below,
   * The content between `<dxl:LogicalSelect>` represent `FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';`
-    * The `LogicalSelect` has primarily 2 childs, i.e 
+    * The `LogicalSelect` has primarily 2 childs, i.e
       * `<dxl:Comparison` element that represents `FOO.empName='Rambo'`
       * `<dxl:LogicalJoin JoinType="Inner">` element that represents the join condition and relation involved i.e `FOO INNER JOIN BAR on FOO.empName=BAR.empName`
         * `CLogicalJoin` operator and its `JoinType` indicates that it's a join `INNER JOIN`
@@ -1070,14 +1095,14 @@ Note: Instead of rewritten parse tree, will use the term `query tree` going forw
         * The 3rd child is the `Comparision` element that indicates the join condition. i.e. `ON FOO.empName=BAR.empName`
         * So, it's equivalent to `FOO INNER JOIN BAR on FOO.empName=BAR.empName`
     * Example how CDXLLogicalSelect node is created.
-       ```c++
-       1. Create a CDXL Operator relevant for the node. The naming convention is CDXL<Operator>. ex: CDXLLogicalSelect, CDXLScalarComp, etc.
-              CDXLNode *select_dxlnode = GPOS_NEW(m_mp) CDXLNode(m_mp, GPOS_NEW(m_mp) CDXLLogicalSelect(m_mp));
-       2. Add CDXLNode representation of the childs 
-              select_dxlnode->AddChild(condition_dxlnode); // condition_dxlnode has been created earlier
-              select_dxlnode->AddChild(dxlnode); // dxlnode has been created earlier
-       So, basically create the DXL Representation bottom-up, i.e Create child CDXLNode and then append them to parent CDXLNode
-       ```
+      ```c++
+      1. Create a CDXL Operator relevant for the node. The naming convention is CDXL<Operator>. ex: CDXLLogicalSelect, CDXLScalarComp, etc.
+             CDXLNode *select_dxlnode = GPOS_NEW(m_mp) CDXLNode(m_mp, GPOS_NEW(m_mp) CDXLLogicalSelect(m_mp));
+      2. Add CDXLNode representation of the childs 
+             select_dxlnode->AddChild(condition_dxlnode); // condition_dxlnode has been created earlier
+             select_dxlnode->AddChild(dxlnode); // dxlnode has been created earlier
+      So, basically create the DXL Representation bottom-up, i.e Create child CDXLNode and then append them to parent CDXLNode
+      ```
   * The dxl content between `<dxl:OutputColumns>` and `</dxl:OutputColumns>` is the projection / target list corresponding to `SELECT *`
     * The projection list contains 4 columns in query tree which is represented here in dxl representation. (FOO and BAR has 2 user columns each, so total 4)
     * `OutputColumns` element is on top of the `LogicalSelect` and filters out only the required 4 columns as per the query.
@@ -1092,8 +1117,10 @@ Note: Instead of rewritten parse tree, will use the term `query tree` going forw
   --- $MASTER_DATA_DIRECTORY/minidumps. You should see the latest file of the name Minidump_XXXXXXXX_XXXXXX_XX_XX.mdp.
   --- If you view the file using xmllint --format Minidump_XXXXXXXX_XXXXXX_XX_XX.mdp, it should show you the Serialized Query DXL Tree.
   ```
+
   * If the GUC `optimize_minidump=always` is not set, the Query Tree is converted to the CDXLNode Representation only. It's not serialized to the file like below.
   * The minidump file also contains the Serialized Plan and Serialized Metadata Sections which are not shown below.
+
 ```xml
 DXL Representation of Query Tree
 <dxl:Query>
@@ -1148,23 +1175,27 @@ DXL Representation of Query Tree
   </dxl:LogicalSelect>
 </dxl:Query>
 ```
+
 Excercise:
+
 1) Create a minidump file for the query: `SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';` and review the contents
    1) Does the minidump file also contain the Plan and Metadata? Review the metadata section in the minidump file to understand the information captured.
 2) Review the method `CTranslatorScalarToDXL::CreateScalarCmpFromOpExpr` to see how a GPDB OpExpr is converted to a CDXLNode representation
 3) Stop the database, and run the query using the minidump file generated in step 1)
-    ```bash
-    cd ~/workspace/gpdb/src/backend/gporca
-    cmake -GNinja -D CMAKE_BUILD_TYPE=Debug -H. -Bbuild.debug
-    ninja -C build.debug/
-    cd build.debug
-    ./server/gporca_test -d $COORDINATOR_DATA_DIRECTORY/minidumps/<minidump_file_name> -T 101001
+   ```bash
+   cd ~/workspace/gpdb/src/backend/gporca
+   cmake -GNinja -D CMAKE_BUILD_TYPE=Debug -H. -Bbuild.debug
+   ninja -C build.debug/
+   cd build.debug
+   ./server/gporca_test -d $COORDINATOR_DATA_DIRECTORY/minidumps/<minidump_file_name> -T 101001
    ```
-    Note: -T 101001 or `EopttracePrintPlan` prints the Physical Plan for the query in minidump. Refer to `libnaucrates/include/naucrates/traceflags/traceflags.h` for viewing the traceflags available.
+
+   Note: -T 101001 or `EopttracePrintPlan` prints the Physical Plan for the query in minidump. Refer to `libnaucrates/include/naucrates/traceflags/traceflags.h` for viewing the traceflags available.
 4) What are traceflags? Can you run the minidump again to print the Algebrized query too? (Hint: `EopttracePrintQuery`)
 5) Review `COptimizer::PdxlnOptimize`, if `optimizer_minidump=always` is set, where does the serialization to dxl occur? (Attach a breakpoint to view)
 
 ### (4) Algebrized query
+
 ```js
 Algebrized query:
 +--CLogicalSelect
@@ -1178,7 +1209,9 @@ Algebrized query:
       |--CScalarIdent "empname" (0)
       +--CScalarConst (3894216960.000)
 ```
+
 ### (5) Algebrized preprocessed query
+
 ```js
 Algebrized preprocessed query:
 +--CLogicalNAryJoin
@@ -1196,7 +1229,9 @@ Algebrized preprocessed query:
       |--CScalarIdent "empname" (0)
       +--CScalarIdent "empname" (9)
 ```
+
 ### (6) Exploration
+
 ```js
 +--CLogicalInnerJoin
    |--CLogicalSelect
@@ -1213,7 +1248,9 @@ Algebrized preprocessed query:
       |--CScalarIdent "empname" (0)   origin: [Grp:1, GrpExpr:0]
       +--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
 ```
+
 ### (7) Implementation
+
 ```js
 +--CPhysicalInnerHashJoin   cost:-0.500000
    |--CPhysicalFilter   rows:1   width:46  rebinds:1   cost:431.000044   origin: [Grp:8, GrpExpr:1]
@@ -1230,7 +1267,9 @@ Algebrized preprocessed query:
       |--CScalarIdent "empname" (0)   origin: [Grp:1, GrpExpr:0]
       +--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
 ```
+
 ### (8) Optimization
+
 ```js
 +--CPhysicalMotionGather(master)   rows:1   width:88  rebinds:1   cost:862.000884   origin: [Grp:10, GrpExpr:5]
    +--CPhysicalInnerHashJoin   rows:1   width:88  rebinds:1   cost:862.000759   origin: [Grp:10, GrpExpr:3]
@@ -1249,7 +1288,9 @@ Algebrized preprocessed query:
          |--CScalarIdent "empname" (0)   origin: [Grp:1, GrpExpr:0]
          +--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
 ```
+
 ### (9) Plan DXL
+
 ```xml
 <dxl:Plan Id="0" SpaceSize="0">
   <dxl:GatherMotion InputSegments="0,1" OutputSegments="-1">
@@ -1386,7 +1427,9 @@ Algebrized preprocessed query:
   </dxl:GatherMotion>
 </dxl:Plan>
 ```
+
 ### (10) Planned Statement
+
 ```js
 plan:
 DETAIL:     {PLANNEDSTMT
@@ -2082,6 +2125,7 @@ DETAIL:     {PLANNEDSTMT
 ```
 
 ### Planned Statement (Printed by Explain)
+
 ```sql
                                            QUERY PLAN
 -------------------------------------------------------------------------------------------------
