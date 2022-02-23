@@ -389,7 +389,7 @@ SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='R
 ```
 
 <details>
-  <summary><b>Click to expand! Parse Tree</summary>
+  <summary><span style="color: deepskyblue;"><b>Click to expand! Parse Tree</b></span></summary>
 
 ```js
 parse tree:
@@ -743,7 +743,7 @@ SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='R
 ```
 
 <details>
-  <summary><b>Click to expand! Rewritten Parse Tree</summary>
+  <summary><span style="color: deepskyblue;"><b>Click to expand! Rewritten Parse Tree</b></span></summary>
 
 ```js
 rewritten parse tree:
@@ -1137,7 +1137,7 @@ Note: Instead of rewritten parse tree, will use the term `query tree` going forw
   * The minidump file also contains the Serialized Plan and Serialized Metadata Sections which are not shown below.
 
 <details>
-  <summary><b>Click to expand! DXL Representation of Query Tree</summary>
+  <summary><span style="color: deepskyblue;"><b>Click to expand! DXL Representation of Query Tree</b></span></summary>
 
 ```xml
 DXL Representation of Query Tree
@@ -1314,7 +1314,7 @@ Algebrized preprocessed query:
 ### (9) Plan DXL
 
 <details>
-  <summary><b>Click to expand! DXL Representation of Plan</summary>
+  <summary><span style="color: deepskyblue;"><b>Click to expand! DXL Representation of Plan</b></span></summary>
 
 ```xml
 <dxl:Plan Id="0" SpaceSize="0">
@@ -1458,7 +1458,7 @@ Algebrized preprocessed query:
 ### (10) Planned Statement
 
 <details>
- <summary><b>Click to expand! Planned Statement </b></summary>
+ <summary><span style="color: deepskyblue;"><b>Click to expand! Planned Statement </b></span></summary>
 
 ```js
 plan:
