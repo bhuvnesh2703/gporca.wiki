@@ -1034,7 +1034,7 @@ Exercise:
 
 ### (3) Query DXL 
 Note: Instead of rewritten parse tree, will use the term `query tree` going forward.
-* The file `CTranslatorQueryToDXL.cpp` as the name suggest contains the driving code for `query tree to dxl translation`.
+* The file `CTranslatorQueryToDXL.cpp` as the name suggest, it contains the driving code for `query tree to dxl translation`.
 * `Query Tree` To `DXL` translation is invoked via `COptTasks::OptimizeTask` by calling `query_to_dxl_translator->TranslateQueryToDXL();`
 * In `COptTasks::OptimizeTask`, prior to translating the query tree into dxl representation, the query tree is sent for Normalization while creating the object for `query_to_dxl_translator`. During normalization the following modification to the query tree are done:
   * Flattening join alias vars
@@ -1042,7 +1042,7 @@ Note: Instead of rewritten parse tree, will use the term `query tree` going forw
   * Pulling up Having clause into a Select
   * Normalization of Group by and Window Operators project list
   Note: Refer to the function: `CQueryMutators::NormalizeQuery`
-* There query could be of the types supported by `typedef enum CmdType`, ORCA supports the below 4 and fallbacks to planner for anything else. For the query in consideration the `commandType` is `1`. i.e. `CMD_SELECT`
+* The query could be of the types supported by `typedef enum CmdType`, ORCA supports the below 4 and fallbacks to planner for anything else. For the query in consideration the `commandType` is `1`. i.e. `CMD_SELECT`
   * CMD_SELECT
     * SELECT (Ex: SELECT * FROM table)
     * CTAS (Ex: CREATE TABLE mytable AS SELECT * FROM yourtable)
@@ -1050,6 +1050,7 @@ Note: Instead of rewritten parse tree, will use the term `query tree` going forw
   * CMD_UPDATE (Ex: UPDATE mytable SET col=10;)
   * CMD_INSERT (Ex: INSERT INTO mytable SELECT 1)
   Note: Refer to the function: `CTranslatorQueryToDXL::TranslateQueryToDXL()`
+* During "Query Tree to DXL Translation" the operators are represented using an `CDXLNode` class object. Refer to `CDXLNode.cpp` for available constructors.
 * For the query in consideration, as we noted during `Parse Tree` analysis, `Join Tree` and the `Projection List` were the primary members holding the crux of the query supported by members like `rtable`. In the DXL representation below,
   * The content between `<dxl:LogicalSelect>` represent `FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';`
     * The `LogicalSelect` has primarily 2 childs, i.e 
@@ -1060,10 +1061,35 @@ Note: Instead of rewritten parse tree, will use the term `query tree` going forw
         * The 2nd child is another `LogicalGet` element that indicates its a scan from a table. i.e from `BAR`
         * The 3rd child is the `Comparision` element that indicates the join condition. i.e. `ON FOO.empName=BAR.empName`
         * So, it's equivalent to `FOO INNER JOIN BAR on FOO.empName=BAR.empName`
+    * Example how CDXLLogicalSelect node is created.
+       ```c++
+       1. Create a CDXL Operator relevant for the node. The naming convention is CDXL<Operator>. ex: CDXLLogicalSelect, CDXLScalarComp, etc.
+              CDXLNode *select_dxlnode = GPOS_NEW(m_mp) CDXLNode(m_mp, GPOS_NEW(m_mp) CDXLLogicalSelect(m_mp));
+       2. Add CDXLNode representation of the childs 
+              select_dxlnode->AddChild(condition_dxlnode); // condition_dxlnode has been created earlier
+              select_dxlnode->AddChild(dxlnode); // dxlnode has been created earlier
+       So, basically create the DXL Representation bottom-up, i.e Create child CDXLNode and then append them to parent CDXLNode
+       ```
   * The dxl content between `<dxl:OutputColumns>` and `</dxl:OutputColumns>` is the projection / target list corresponding to `SELECT *`
     * The projection list contains 4 columns in query tree which is represented here in dxl representation. (FOO and BAR has 2 user columns each, so total 4)
     * `OutputColumns` element is on top of the `LogicalSelect` and filters out only the required 4 columns as per the query.
       * A table may have multiple columns and it has several system columns like `ctid`, `xmin`, `xmax`, `cmax`, `tableoid` and `gp_segment_id` which in this are not projected, so they should be excluded.
+* At a high level, the process is,
+  1) Create CDXLNode representation of the Query Tree Nodes bottom up.
+  2) Create the Serialization functions, example `CDXLTableDescr.cpp` to enable writing to the minidump file
+  3) Create Deserialization functions, ex: as listed in `CParseHandlerTableDescr.cpp` to enable reading from the minidump file
+* In order to view the below serialized DXL Representation of the query tree, do the following:
+  ```sql
+  --- 1. Set the GUC which will serialize the CDXLNode's
+  set optimizer_minidump=always;
+  --- 2. Run the query which you need to dump to a file a.k.a minidump file
+  SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';
+  --- 3. After the query is executed, go to the directory $COORDINATOR_DATA_DIRECTORY/minidumps or
+  --- $MASTER_DATA_DIRECTORY/minidumps. You should see the latest file of the name Minidump_XXXXXXXX_XXXXXX_XX_XX.mdp.
+  --- If you view the file using xmllint --format Minidump_XXXXXXXX_XXXXXX_XX_XX.mdp, it should show you the Serialized Query DXL Tree.
+  ```
+  * If the GUC `optimize_minidump=always` is not set, the Query Tree is converted to the CDXLNode Representation only. It's not serialized to the file like below.
+  * The minidump file also contains the Serialized Plan and Serialized Metadata Sections which are not shown below.
 ```xml
 DXL Representation of Query Tree
 <dxl:Query>
@@ -1118,6 +1144,10 @@ DXL Representation of Query Tree
   </dxl:LogicalSelect>
 </dxl:Query>
 ```
+Excercise:
+1) Create a minidump file for the query: `SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';` and review the contents
+   1) Does the minidump file also contain the Plan and Metadata? 
+2) Review the method `CTranslatorScalarToDXL::CreateScalarCmpFromOpExpr` to see how a GPDB OpExpr is converted to a CDXLNode representation
 ### Algebrized query
 ```js
 Algebrized query:
