@@ -388,6 +388,9 @@ set client_min_messages=log;
 SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';
 ```
 
+<details>
+  <summary>Click to expand! Parse Tree</summary>
+
 ```js
 parse tree:
 DETAIL:     {QUERY
@@ -699,13 +702,14 @@ DETAIL:     {QUERY
    :parentStmtType false
    }
 ```
-
+</details>
 ### Exercise:
 
 1) What are the input parameters to the function `exec_simple_query`? Print them. (Ex: In LLDB you could do : p variable_name)
 2) What is `nodeToString` function used for, what all nodes can you print using it? (Ex: In LLDB / GDB you could use it like: p nodeToString(parsetree_list))
    1) Also, try using `p pretty_format_node_dump(nodeToString(parsetree_list))`
       * If the content printed is lengthy, it may be trimmed, you set the following parameter for lldb
+
         ```lldb
              setting set target.max-string-summary-length 10000
         ```
@@ -736,6 +740,9 @@ set debug_print_rewritten=on;
 set client_min_messages=log;
 SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';
 ```
+
+<details>
+  <summary>Click to expand! Rewritten Parse Tree</summary>
 
 ```js
 rewritten parse tree:
@@ -1050,7 +1057,7 @@ DETAIL:  (
    }
 )
 ```
-
+</details>
 Exercise:
 
 1) Write a SQL query where you see a difference in `Parse Tree` and `Rewritten Parse Tree`?
@@ -1060,22 +1067,26 @@ Exercise:
 Note: Instead of rewritten parse tree, will use the term `query tree` going forward.
 
 * At a high level, the process is,
+
   1) Create an equivalent CDXLNode representation of the query tree Nodes bottom up.
   2) The Serialization helpers, ex: `CDXLTableDescr.cpp` to enable writing to the minidump file if `optimizer_minidump=always`
   3) The Deserialization helpers, ex: as listed in `CParseHandlerTableDescr.cpp` to enable reading from the minidump file
 * Why Query DXL representation?
+
   * The intent is to allow pluggable interface for ORCA,i.e. if a xml file (i.e. minidump file) containing the serialized representation of the query is provided, one does not need
     a running database to generate the plan.
   * It could be plugged to any database provided the translating functions (i.e. query tree to dxl and dxl to planned statement) are written for the database.
 * The file `CTranslatorQueryToDXL.cpp` as the name suggest, it contains the driving code for `query tree to dxl translation`.
 * `Query Tree` To `DXL` translation is invoked via `COptTasks::OptimizeTask` by calling `query_to_dxl_translator->TranslateQueryToDXL();`
 * In `COptTasks::OptimizeTask`, prior to translating the query tree into dxl representation, the query tree is sent for Normalization while creating the object for `query_to_dxl_translator`. During normalization the following modification to the query tree are done:
+
   * Flattening join alias vars
   * Converting Distinct clause to Grouping clause
   * Pulling up Having clause into a Select
   * Normalization of Group by and Window Operators project list
     Note: Refer to the function: `CQueryMutators::NormalizeQuery`
 * The query could be of the types supported by `typedef enum CmdType`, ORCA supports the below 4 and fallbacks to planner for anything else. For the query in consideration the `commandType` is `1`. i.e. `CMD_SELECT`
+
   * CMD_SELECT
     * SELECT (Ex: SELECT * FROM table)
     * CTAS (Ex: CREATE TABLE mytable AS SELECT * FROM yourtable)
@@ -1085,6 +1096,7 @@ Note: Instead of rewritten parse tree, will use the term `query tree` going forw
     Note: Refer to the function: `CTranslatorQueryToDXL::TranslateQueryToDXL()`
 * During "Query Tree to DXL Translation" the operators are represented using an `CDXLNode` class object. Refer to `CDXLNode.cpp` for available constructors.
 * For the query in consideration, as we noted during `Parse Tree` analysis, `Join Tree` and the `Projection List` were the primary members holding the crux of the query supported by members like `rtable`. In the DXL representation below,
+
   * The content between `<dxl:LogicalSelect>` represent `FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';`
     * The `LogicalSelect` has primarily 2 childs, i.e
       * `<dxl:Comparison` element that represents `FOO.empName='Rambo'`
@@ -1108,6 +1120,7 @@ Note: Instead of rewritten parse tree, will use the term `query tree` going forw
     * `OutputColumns` element is on top of the `LogicalSelect` and filters out only the required 4 columns as per the query.
       * A table may have multiple columns and it has several system columns like `ctid`, `xmin`, `xmax`, `cmax`, `tableoid` and `gp_segment_id` which in this are not projected, so they should be excluded.
 * In order to view the below serialized DXL Representation (generate the minidump) of the query tree, do the following:
+
   ```sql
   --- 1. Set the GUC which will serialize the CDXLNode's
   set optimizer_minidump=always;
@@ -1120,6 +1133,9 @@ Note: Instead of rewritten parse tree, will use the term `query tree` going forw
 
   * If the GUC `optimize_minidump=always` is not set, the Query Tree is converted to the CDXLNode Representation only. It's not serialized to the file like below.
   * The minidump file also contains the Serialized Plan and Serialized Metadata Sections which are not shown below.
+
+<details>
+  <summary>Click to expand! DXL Representation of Query Tree</summary>
 
 ```xml
 DXL Representation of Query Tree
@@ -1175,13 +1191,16 @@ DXL Representation of Query Tree
   </dxl:LogicalSelect>
 </dxl:Query>
 ```
+</details>
 
 Excercise:
 
 1) Create a minidump file for the query: `SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';` and review the contents
+
    1) Does the minidump file also contain the Plan and Metadata? Review the metadata section in the minidump file to understand the information captured.
 2) Review the method `CTranslatorScalarToDXL::CreateScalarCmpFromOpExpr` to see how a GPDB OpExpr is converted to a CDXLNode representation
 3) Stop the database, and run the query using the minidump file generated in step 1)
+
    ```bash
    cd ~/workspace/gpdb/src/backend/gporca
    cmake -GNinja -D CMAKE_BUILD_TYPE=Debug -H. -Bbuild.debug
@@ -1290,6 +1309,9 @@ Algebrized preprocessed query:
 ```
 
 ### (9) Plan DXL
+
+<details>
+  <summary>Click to expand! DXL Representation of Plan</summary>
 
 ```xml
 <dxl:Plan Id="0" SpaceSize="0">
@@ -1427,9 +1449,12 @@ Algebrized preprocessed query:
   </dxl:GatherMotion>
 </dxl:Plan>
 ```
+</details>
 
 ### (10) Planned Statement
 
+<details>
+  <summary>Click to expand! Planned Statement </summary>
 ```js
 plan:
 DETAIL:     {PLANNEDSTMT
@@ -2123,7 +2148,7 @@ DETAIL:     {PLANNEDSTMT
    :metricsQueryType 0
    }
 ```
-
+</details>
 ### Planned Statement (Printed by Explain)
 
 ```sql
@@ -2141,3 +2166,4 @@ DETAIL:     {PLANNEDSTMT
                      Filter: (empname = 'Rambo'::text)
  Optimizer: Pivotal Optimizer (GPORCA)
 ```
+
