@@ -389,7 +389,7 @@ SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='R
 ```
 
 <details>
-  <summary>Click to expand! Parse Tree</summary>
+  <summary><b>Click to expand! Parse Tree</summary>
 
 ```js
 parse tree:
