@@ -1032,8 +1032,16 @@ DETAIL:  (
 Exercise:
 1) Write a SQL query where you see a difference in `Parse Tree` and `Rewritten Parse Tree`?
 
-### (3) Query DXL 
+### (3) Query DXL
 Note: Instead of rewritten parse tree, will use the term `query tree` going forward.
+* At a high level, the process is,
+  1) Create CDXLNode representation of the Query Tree Nodes bottom up.
+  2) Create the Serialization functions, example `CDXLTableDescr.cpp` to enable writing to the minidump file
+  3) Create Deserialization functions, ex: as listed in `CParseHandlerTableDescr.cpp` to enable reading from the minidump file
+* Why Query DXL representation?
+  * The intent is to allow pluggable interface for ORCA,i.e. if a xml file (i.e. minidump file) containing the serialized representation of the query is provided, one does not need
+  a running database to generate the plan.
+  * It could be plugged to any database provided the translating functions (i.e. query tree to dxl and dxl to planned statement) are written for the database.
 * The file `CTranslatorQueryToDXL.cpp` as the name suggest, it contains the driving code for `query tree to dxl translation`.
 * `Query Tree` To `DXL` translation is invoked via `COptTasks::OptimizeTask` by calling `query_to_dxl_translator->TranslateQueryToDXL();`
 * In `COptTasks::OptimizeTask`, prior to translating the query tree into dxl representation, the query tree is sent for Normalization while creating the object for `query_to_dxl_translator`. During normalization the following modification to the query tree are done:
@@ -1074,10 +1082,6 @@ Note: Instead of rewritten parse tree, will use the term `query tree` going forw
     * The projection list contains 4 columns in query tree which is represented here in dxl representation. (FOO and BAR has 2 user columns each, so total 4)
     * `OutputColumns` element is on top of the `LogicalSelect` and filters out only the required 4 columns as per the query.
       * A table may have multiple columns and it has several system columns like `ctid`, `xmin`, `xmax`, `cmax`, `tableoid` and `gp_segment_id` which in this are not projected, so they should be excluded.
-* At a high level, the process is,
-  1) Create CDXLNode representation of the Query Tree Nodes bottom up.
-  2) Create the Serialization functions, example `CDXLTableDescr.cpp` to enable writing to the minidump file
-  3) Create Deserialization functions, ex: as listed in `CParseHandlerTableDescr.cpp` to enable reading from the minidump file
 * In order to view the below serialized DXL Representation (generate the minidump) of the query tree, do the following:
   ```sql
   --- 1. Set the GUC which will serialize the CDXLNode's
@@ -1146,8 +1150,19 @@ DXL Representation of Query Tree
 ```
 Excercise:
 1) Create a minidump file for the query: `SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';` and review the contents
-   1) Does the minidump file also contain the Plan and Metadata? 
+   1) Does the minidump file also contain the Plan and Metadata? Review the metadata section in the minidump file to understand the information captured.
 2) Review the method `CTranslatorScalarToDXL::CreateScalarCmpFromOpExpr` to see how a GPDB OpExpr is converted to a CDXLNode representation
+3) Stop the database, and run the query using the minidump file generated in step 1)
+    ```bash
+    cd ~/workspace/gpdb/src/backend/gporca
+    cmake -GNinja -D CMAKE_BUILD_TYPE=Debug -H. -Bbuild.debug
+    ninja -C build.debug/
+    cd build.debug
+    ./server/gporca_test -d $COORDINATOR_DATA_DIRECTORY/minidumps/<minidump_file_name> -T 101001
+   ```
+    Note: -T 101001 or `EopttracePrintPlan` prints the Physical Plan for the query in minidump. Refer to `libnaucrates/include/naucrates/traceflags/traceflags.h` for viewing the traceflags available.
+4) What are traceflags? Can you run the minidump again to print the Algebrized query too? (Hint: `EopttracePrintQuery`)
+
 ### Algebrized query
 ```js
 Algebrized query:
