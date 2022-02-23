@@ -1035,9 +1035,9 @@ Exercise:
 ### (3) Query DXL
 Note: Instead of rewritten parse tree, will use the term `query tree` going forward.
 * At a high level, the process is,
-  1) Create CDXLNode representation of the Query Tree Nodes bottom up.
-  2) Create the Serialization functions, example `CDXLTableDescr.cpp` to enable writing to the minidump file
-  3) Create Deserialization functions, ex: as listed in `CParseHandlerTableDescr.cpp` to enable reading from the minidump file
+  1) Create an equivalent CDXLNode representation of the query tree Nodes bottom up.
+  2) Use the Serialization functions, ex: `CDXLTableDescr.cpp` to enable writing to the minidump file if `optimizer_minidump=always`
+  3) Use the Deserialization functions, ex: as listed in `CParseHandlerTableDescr.cpp` to enable reading from the minidump file
 * Why Query DXL representation?
   * The intent is to allow pluggable interface for ORCA,i.e. if a xml file (i.e. minidump file) containing the serialized representation of the query is provided, one does not need
   a running database to generate the plan.
