@@ -315,7 +315,7 @@ DETAIL:  Feature not supported: Queries on master-only tables
 Here is the setup:
 ```sql
 CREATE TABLE FOO (empName text, empId int) DISTRIBUTED BY (empName);
-CREATE TABLE BAR (empName text, empLocation text) DISTRIBTUED RANDOMLY;
+CREATE TABLE BAR (empName text, empLocation text) DISTRIBUTED RANDOMLY;
 ```
 
 ```sql
@@ -1036,8 +1036,8 @@ Exercise:
 Note: Instead of rewritten parse tree, will use the term `query tree` going forward.
 * At a high level, the process is,
   1) Create an equivalent CDXLNode representation of the query tree Nodes bottom up.
-  2) Use the Serialization functions, ex: `CDXLTableDescr.cpp` to enable writing to the minidump file if `optimizer_minidump=always`
-  3) Use the Deserialization functions, ex: as listed in `CParseHandlerTableDescr.cpp` to enable reading from the minidump file
+  2) The Serialization helpers, ex: `CDXLTableDescr.cpp` to enable writing to the minidump file if `optimizer_minidump=always`
+  3) The Deserialization helpers, ex: as listed in `CParseHandlerTableDescr.cpp` to enable reading from the minidump file
 * Why Query DXL representation?
   * The intent is to allow pluggable interface for ORCA,i.e. if a xml file (i.e. minidump file) containing the serialized representation of the query is provided, one does not need
   a running database to generate the plan.
