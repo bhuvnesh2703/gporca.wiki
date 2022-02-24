@@ -1307,7 +1307,26 @@ Algebrized query:
 * What is an xform? Review the method `CLogicalNAryJoin::PxfsCandidates` to view the applicable xform for `CLogicalNAryJoin` operator.
 
 ### (5) Algebrized preprocessed query
+* During preprocessing, a set of established rules are applied to the incoming Algebrized Query.
+* Refer `CExpressionPreprocessor::PexprPreprocess` to view the implementation of the preprocessing rules. Example rules:
+  * **Remove unused CTE Anchors**. [What is CTE?](https://gpdb.docs.pivotal.io/6-19/admin_guide/query/topics/CTE-query.html)
+  * **Remove intermediate superfluous limit which has 0 offset**
+    * Ex: `SELECT * FROM FOO OFFSET 0` => `SELECT * FROM FOO`
+  * **Remove intermediate superfluous distinct**
+    * Ex: `SELECT max(distinct(a)) FROM FOO` => `SELECT max(a) FROM FOO;`
+  * **Trim unnecessary existential subqueries**
+    * Ex: `SELECT * FROM FOO WHERE EXISTS (SELECT SUM(1));` => `SELECT * FROM FOO`
+  * **Infer Predicates**
+    * Ex: `SELECT * FROM FOO WHERE empid = 1 and empid = <another column>` => `SELECT * FROM FOO WHERE empid = 1 and empid = <another column> and <another column> = 1`
+* Early application of the processing rule reduce the unnecessary operations or add meaningful information to the query so that downstream processing can make better decisions
 
+In order to view the Algebrized Query and Algebrized Preprocessed Query do the following
+
+```sql
+set client_min_messages=log;
+set optimizer_print_query=on;
+SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';
+```
 ```js
 Algebrized preprocessed query:
 +--CLogicalNAryJoin
@@ -1325,6 +1344,12 @@ Algebrized preprocessed query:
       |--CScalarIdent "empname" (0)
       +--CScalarIdent "empname" (9)
 ```
+**Exercise**:
+* For the query `SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';` what difference you see in Algebrized Query and Algebrized PreProcessed Query?
+* Review why `SELECT max(distinct(a)) FROM FOO` => `SELECT max(a) FROM FOO;` can be done?
+* Review why `SELECT * FROM FOO WHERE EXISTS (SELECT SUM(1));` => `SELECT * FROM FOO` can be done?
+* Review what `CExpressionPreprocessor::PexprExistWithPredFromINSubq` preprocessing step does and why?
+* Review what `CExpressionPreprocessor::PexprPruneEmptySubtrees` preprocessing step does and why?
 
 ### (6) Exploration
 
