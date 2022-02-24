@@ -1217,7 +1217,30 @@ Excercise:
 5) Review `COptimizer::PdxlnOptimize`, if `optimizer_minidump=always` is set, where does the serialization to dxl occur? (Attach a breakpoint to view)
 
 ### (4) Algebrized query
-
+* In Algebrization phase `COptimizer::PdxlnOptimize` calls `CTranslatorDXLToExpr::PexprTranslateQuery` to convert the DXLNode representation to an Expression
+* In ORCA, an Expression is represented by `CExpression` object. Some notes regarding an expression:
+  * An Expression has an arity, i.e. the number of child expression. In the Algebrized query below `CLogicalSelect` has 2 childs, i.e  `CLogicalNAryJoin` and `CScalarCmp`
+  * Expression has childs which are also expressions
+  * Expression with 0 childs / arity are called leaf expressions. For ex: `CExpression` for `CScalarConst`
+* An expression is essentially a wrapper on top of an Operator. There are 3 types of operators
+  1) Scalar Operators: They yield a scalar result. For ex: `CScalarIdent`.
+  2) Logical Operators: They represent the logical operation, and does not indicate implementation. For ex: For ex: `CLogicalNAryJoin` indicates that it's a join of the several (in this case 2) childs with the `n-1` scalar child indicating the condition of the join. It does not indicate whether the join can be implemented using Hash Join, Nested Loop Join or Merge Join.
+  3) Physical Operators: They represent how the operation will be implemented. In the Executor, there is implementation for Hash Join, Nested Loop Join and Merge Join. `CPhysicalHashJoin`
+* Considering the 3 types of operators, there are 3 types of expression.
+  1) Scalar Expressions:  A wrapper on Scalar operators.
+     1) Scalar Expressions have Scalar Properties. Refer `CDrvdPropScalar::Derive`
+  2) Logical Expressions: A wrapper on Logical operators.
+     1) Logical Expressions have Relational Properties. Refer to all the properties at `CDrvdPropRelational::Derive`
+  3) Physical Expressions: A wrapper on Physical operators.
+     1) Physical Expression have Plan Properties. Refer to all the properties at `CDrvdPropPlan::Derive`
+* How an expression is created, refer to the constructors in `CExpression.cpp` for details. Ex:
+  ```c++
+  1) Create an operator
+  CLogicalGet *popGet = GPOS_NEW(m_mp) CLogicalGet(m_mp, pname, ptabdesc);
+  2) Create an expresion on top of the operator
+  CExpression *pexpr = GPOS_NEW(m_mp) CExpression(m_mp, popGet);
+  ```
+* An expression is a wrapper on an operator, where operators could be Logical, Physical or Scalar operators.
 ```js
 Algebrized query:
 +--CLogicalSelect
