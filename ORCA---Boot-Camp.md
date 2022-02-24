@@ -1218,7 +1218,7 @@ Excercise:
 
 ### (4) Algebrized query
 * In Algebrization phase `COptimizer::PdxlnOptimize` calls `CTranslatorDXLToExpr::PexprTranslateQuery` to convert the DXLNode representation to an Expression
-  * There are no transformation rules applied during this translation to simply the query. It is a 1-to-1 representation of the DXL Query Tree.
+  * There are no transformation rules applied during this translation to simplfy the query. It is a 1-to-1 representation of the DXL Query Tree.
 * In ORCA, an Expression is represented by `CExpression` object. Some notes regarding an expression:
   * An Expression has an arity, i.e. the number of child expression. In the Algebrized query below `CLogicalSelect` has 2 childs, i.e  `CLogicalNAryJoin` and `CScalarCmp`
   * Expression has childs which are also expressions
