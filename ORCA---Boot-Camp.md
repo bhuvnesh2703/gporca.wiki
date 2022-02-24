@@ -1218,6 +1218,7 @@ Excercise:
 
 ### (4) Algebrized query
 * In Algebrization phase `COptimizer::PdxlnOptimize` calls `CTranslatorDXLToExpr::PexprTranslateQuery` to convert the DXLNode representation to an Expression
+  * There are no transformation rules applied during this translation to simply the query. It is a 1-to-1 representation of the DXL Query Tree.
 * In ORCA, an Expression is represented by `CExpression` object. Some notes regarding an expression:
   * An Expression has an arity, i.e. the number of child expression. In the Algebrized query below `CLogicalSelect` has 2 childs, i.e  `CLogicalNAryJoin` and `CScalarCmp`
   * Expression has childs which are also expressions
@@ -1228,11 +1229,31 @@ Excercise:
   3) Physical Operators: They represent how the operation will be implemented. In the Executor, there is implementation for Hash Join, Nested Loop Join and Merge Join. `CPhysicalHashJoin`
 * Considering the 3 types of operators, there are 3 types of expression.
   1) Scalar Expressions:  A wrapper on Scalar operators.
-     1) Scalar Expressions have Scalar Properties. Refer `CDrvdPropScalar::Derive`
+     1) Scalar Expressions have Scalar Properties. Refer `CDrvdPropScalar::Derive` to view all the properties derived from Scalar Expressions. Some examples are:
+        1) Used Columns, i.e the columns used in the Scalar Condition. For the query in consideration, `"empname" (0)` and `"empname" (9)`
+        2) Existence of Subquery, i.e if the scalar condition has any subquery.
+        3) Function Properties, i.e if the salar condition has any function and the type of function `IMMUTABLE`, `VOLATILE`, etc.
+     2) Example of Scalar Properties for expression containing operator `CScalarIdent "empname" (0)`
+        ```bash
+        Defined Columns: [], Used Columns: ["empname" (0)], Set Returning Function Columns: [], Has Subqs: [0], Function Properties: [Immutable], Has Non-scalar Funcs: [0], ",
+        ```
+        Note: `IMMUTABLE` is the default for Function Properties for Scalar Operators, in this case the operator is not a function but a `CScalarIdent` so this is not relevant.
   2) Logical Expressions: A wrapper on Logical operators.
-     1) Logical Expressions have Relational Properties. Refer to all the properties at `CDrvdPropRelational::Derive`
+     1) Logical Expressions have Relational Properties. Refer to all the properties at `CDrvdPropRelational::Derive`. Some examples are:
+        1) Output Columns, i.e the columns output from the Logical Expression
+        2) Not Null Columns, i.e the columns which has `NOT NULL` constraints
+     2) Example of Relational Properties for expression containing operator `CLogicalGet "foo" ("foo")`
+        ```bash
+        Output Cols: ["empname" (0), "empid" (1), "ctid" (2), "xmin" (3), "cmin" (4), "xmax" (5), "cmax" (6), "tableoid" (7), "gp_segment_id" (8)], Outer Refs: [], Not Null Cols: ["ctid" (2), "xmin" (3), "cmin" (4), "xmax" (5), "cmax" (6), "tableoid" (7), "gp_segment_id" (8)], Corr. Apply Cols: [],  Keys: (["ctid" (2), "gp_segment_id" (8)]), Max Card: unbounded, Join Depth: 1, Constraint Property: [], FDs: [("ctid" (2), "gp_segment_id" (8)) --> ("empname" (0), "empid" (1), "xmin" (3), "cmin" (4), "xmax" (5), "cmax" (6), "tableoid" (7))], Function Properties: [Immutable], Part Info: [Part Consumers: , Part Keys: ], Has Partial Indexes",
+        ```
   3) Physical Expressions: A wrapper on Physical operators.
-     1) Physical Expression have Plan Properties. Refer to all the properties at `CDrvdPropPlan::Derive`
+     1) Physical Expression have Plan Properties. Refer to all the properties at `CDrvdPropPlan::Derive`. Some examples are:
+        1) Order Spec, i.e what kind of ordering specification is delivered by this expression. 
+        2) Distribution Spec, i.e what kind of distribution is delivered by this expression. Ex: `Hash Distribution`, `Random Distribution`, etc.
+     2) Example of Drvd Plan Properties for expression containing operator `CPhysicalTableScan "bar" ("bar")`. At this stage, the physical operators are not created. We will discuss more later during Implementation and Optimization Phase about Plan Properties.
+        ```bash
+        Drvd Plan Props (ORD: <empty>, DIST: RANDOM, REWIND: MARK-RESTORE NO-MOTION), Part-Index Map: [], Part Filter Map: , CTE Map: []"
+        ```
 * How an expression is created, refer to the constructors in `CExpression.cpp` for details. Ex:
   ```c++
   1) Create an operator
@@ -1240,7 +1261,7 @@ Excercise:
   2) Create an expresion on top of the operator
   CExpression *pexpr = GPOS_NEW(m_mp) CExpression(m_mp, popGet);
   ```
-* An expression is a wrapper on an operator, where operators could be Logical, Physical or Scalar operators.
+* In Algebrization phase, only Logical and Scalar Expression exists, thus Scalar are Physical Properties are derived and they don't change throughout their life cycle.
 ```js
 Algebrized query:
 +--CLogicalSelect
