@@ -704,7 +704,7 @@ DETAIL:     {QUERY
 ```
 
 </details>
-### Exercise:
+**Exercise**:
 
 1) What are the input parameters to the function `exec_simple_query`? Print them. (Ex: In LLDB you could do : p variable_name)
 2) What is `nodeToString` function used for, what all nodes can you print using it? (Ex: In LLDB / GDB you could use it like: p nodeToString(parsetree_list))
@@ -1060,7 +1060,7 @@ DETAIL:  (
 ```
 
 </details>
-Exercise:
+**Exercise**:
 
 1) Write a SQL query where you see a difference in `Parse Tree` and `Rewritten Parse Tree`?
 
