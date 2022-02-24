@@ -1318,6 +1318,7 @@ Algebrized query:
     * Ex: `SELECT * FROM FOO WHERE EXISTS (SELECT SUM(1));` => `SELECT * FROM FOO`
   * **Infer Predicates**
     * Ex: `SELECT * FROM FOO WHERE empid = 1 and empid = <another column>` => `SELECT * FROM FOO WHERE empid = 1 and empid = <another column> and <another column> = 1`
+  * and there are several more...
 * Early application of the processing rule reduce the unnecessary operations or add meaningful information to the query so that downstream processing can make better decisions
 
 In order to view the Algebrized Query and Algebrized Preprocessed Query do the following
