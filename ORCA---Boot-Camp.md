@@ -1121,7 +1121,10 @@ Note: Instead of rewritten parse tree, will use the term `query tree` going forw
     * The projection list contains 4 columns in query tree which is represented here in dxl representation. (FOO and BAR has 2 user columns each, so total 4)
     * `OutputColumns` element is on top of the `LogicalSelect` and filters out only the required 4 columns as per the query.
       * A table may have multiple columns and it has several system columns like `ctid`, `xmin`, `xmax`, `cmax`, `tableoid` and `gp_segment_id` which in this are not projected, so they should be excluded.
-* In order to view the below serialized DXL Representation (generate the minidump) of the query tree, do the following:
+* If the GUC `optimize_minidump=always` is not set, the Query Tree is converted to the CDXLNode Representation only. It's not serialized to the file like below.
+* The minidump file also contains the Serialized Plan and Serialized Metadata Sections which are not shown below.
+
+In order to view the below serialized DXL Representation (generate the minidump) of the query tree, do the following:
 
   ```sql
   --- 1. Set the GUC which will serialize the CDXLNode's
@@ -1133,8 +1136,7 @@ Note: Instead of rewritten parse tree, will use the term `query tree` going forw
   --- If you view the file using xmllint --format Minidump_XXXXXXXX_XXXXXX_XX_XX.mdp, it should show you the Serialized Query DXL Tree.
   ```
 
-  * If the GUC `optimize_minidump=always` is not set, the Query Tree is converted to the CDXLNode Representation only. It's not serialized to the file like below.
-  * The minidump file also contains the Serialized Plan and Serialized Metadata Sections which are not shown below.
+
 
 <details>
   <summary><b>Click to expand! DXL Representation of Query Tree</b></summary>
@@ -1196,7 +1198,7 @@ DXL Representation of Query Tree
 
 </details>
 
-Excercise:
+**Exercise**:
 
 1) Create a minidump file for the query: `SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';` and review the contents
 
@@ -1224,12 +1226,16 @@ Excercise:
   * Expression has childs which are also expressions
   * Expression with 0 childs / arity are called leaf expressions. For ex: `CExpression` for `CScalarConst`
 * An expression is essentially a wrapper on top of an Operator. There are 3 types of operators
-  1) Scalar Operators: They yield a scalar result. For ex: `CScalarIdent`.
-  2) Logical Operators: They represent the logical operation, and does not indicate implementation. For ex: For ex: `CLogicalNAryJoin` indicates that it's a join of the several (in this case 2) childs with the `n-1` scalar child indicating the condition of the join. It does not indicate whether the join can be implemented using Hash Join, Nested Loop Join or Merge Join.
-  3) Physical Operators: They represent how the operation will be implemented. In the Executor, there is implementation for Hash Join, Nested Loop Join and Merge Join. `CPhysicalHashJoin`
+  1) **Scalar Operators**: They yield a scalar result. For ex: `CScalarIdent`.
+     * All the scalar operators in ORCA are defined in their own cpp/header files and has a naming convention of the form `CScalar<identifier>`. Ex: CScalarIdent.cpp, CScalarConst.cpp
+  2) **Logical Operators**: They represent the logical operation, and does not indicate implementation. Logical operators are high level operators that specify data transformations without specifying the physical execution alogrithms to be used. In the relational model, logical oeprators generally take tables as inputs and produce a single table output.
+  For ex: `CLogicalNAryJoin` indicates that it's a join of the several (in this case 2) childs with the `n-1` scalar child indicating the condition of the join. It does not indicate whether the join can be implemented using Hash Join, Nested Loop Join or Merge Join.
+     * All the logical operators in ORCA are defined in their own cpp/header files and has a naming convention of the form `CLogical<identifier>`. Ex: CLogicalNAryJoin.cpp, CLogicalGet.cpp
+  3) **Physical Operators**: They represent specific algorithm that implement a particular database operation. One or more physical execution algorithm can be used in a database for implementing a given logical operator. For instance, a logical join operator can be implemented using Hash Join, Nested Loop Join and Merge Join. 
+  For ex: `CLogicalNAryJoin` can be transformed to another logical operator `CLogicalInnerJoin` and it can be implemented using physical operators like `CPhysicalHashJoin` or `CPhysicalNLJoin` which represents the execution algorithm which will be used.
 * Considering the 3 types of operators, there are 3 types of expression.
-  1) Scalar Expressions:  A wrapper on Scalar operators.
-     1) Scalar Expressions have Scalar Properties. Refer `CDrvdPropScalar::Derive` to view all the properties derived from Scalar Expressions. Some examples are:
+  1) **Scalar Expressions**:  A wrapper on Scalar operators.
+     1) Scalar Expressions have **Scalar Properties**. Refer `CDrvdPropScalar::Derive` to view all the properties derived from Scalar Expressions. Some examples are:
         1) Used Columns, i.e the columns used in the Scalar Condition. For the query in consideration, `"empname" (0)` and `"empname" (9)`
         2) Existence of Subquery, i.e if the scalar condition has any subquery.
         3) Function Properties, i.e if the salar condition has any function and the type of function `IMMUTABLE`, `VOLATILE`, etc.
@@ -1238,16 +1244,16 @@ Excercise:
         Defined Columns: [], Used Columns: ["empname" (0)], Set Returning Function Columns: [], Has Subqs: [0], Function Properties: [Immutable], Has Non-scalar Funcs: [0], ",
         ```
         Note: `IMMUTABLE` is the default for Function Properties for Scalar Operators, in this case the operator is not a function but a `CScalarIdent` so this is not relevant.
-  2) Logical Expressions: A wrapper on Logical operators.
-     1) Logical Expressions have Relational Properties. Refer to all the properties at `CDrvdPropRelational::Derive`. Some examples are:
+  2) **Logical Expressions**: A wrapper on Logical operators.
+     1) Logical Expressions have **Relational Properties**. Refer to all the properties at `CDrvdPropRelational::Derive`. Some examples are:
         1) Output Columns, i.e the columns output from the Logical Expression
         2) Not Null Columns, i.e the columns which has `NOT NULL` constraints
      2) Example of Relational Properties for expression containing operator `CLogicalGet "foo" ("foo")`
         ```bash
         Output Cols: ["empname" (0), "empid" (1), "ctid" (2), "xmin" (3), "cmin" (4), "xmax" (5), "cmax" (6), "tableoid" (7), "gp_segment_id" (8)], Outer Refs: [], Not Null Cols: ["ctid" (2), "xmin" (3), "cmin" (4), "xmax" (5), "cmax" (6), "tableoid" (7), "gp_segment_id" (8)], Corr. Apply Cols: [],  Keys: (["ctid" (2), "gp_segment_id" (8)]), Max Card: unbounded, Join Depth: 1, Constraint Property: [], FDs: [("ctid" (2), "gp_segment_id" (8)) --> ("empname" (0), "empid" (1), "xmin" (3), "cmin" (4), "xmax" (5), "cmax" (6), "tableoid" (7))], Function Properties: [Immutable], Part Info: [Part Consumers: , Part Keys: ], Has Partial Indexes",
         ```
-  3) Physical Expressions: A wrapper on Physical operators.
-     1) Physical Expression have Plan Properties. Refer to all the properties at `CDrvdPropPlan::Derive`. Some examples are:
+  3) **Physical Expressions**: A wrapper on Physical operators.
+     1) Physical Expression have **Plan Properties**. Refer to all the properties at `CDrvdPropPlan::Derive`. Some examples are:
         1) Order Spec, i.e what kind of ordering specification is delivered by this expression. 
         2) Distribution Spec, i.e what kind of distribution is delivered by this expression. Ex: `Hash Distribution`, `Random Distribution`, etc.
      2) Example of Drvd Plan Properties for expression containing operator `CPhysicalTableScan "bar" ("bar")`. At this stage, the physical operators are not created. We will discuss more later during Implementation and Optimization Phase about Plan Properties.
@@ -1261,7 +1267,15 @@ Excercise:
   2) Create an expresion on top of the operator
   CExpression *pexpr = GPOS_NEW(m_mp) CExpression(m_mp, popGet);
   ```
+* All the `Logical` operators contains a method `PxfsCandidates` which defines the list of transformation (xforms) rules applicable for this operator.
 * In Algebrization phase, only Logical and Scalar Expression exists, thus Scalar are Physical Properties are derived and they don't change throughout their life cycle.
+
+* In order to view the Algebrized Query and Algebrized Preprocessed Query do the following
+```sql
+set client_min_messages=log;
+set optimizer_print_query=on;
+SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';
+  ```
 ```js
 Algebrized query:
 +--CLogicalSelect
@@ -1275,7 +1289,12 @@ Algebrized query:
       |--CScalarIdent "empname" (0)
       +--CScalarConst (3894216960.000)
 ```
-
+**Exercise**
+* Review the different function volatility properties: https://www.postgresql.org/docs/current/xfunc-volatility.html
+* Write a query involving join of 3 tables and print out the Algebrized Query and Algebrized Preprocessed Query and review the tree
+* Review the `Logical`, `Physical` and `Scalar` operators defined in the file `COperator.h` for the `enum EOperatorId`
+* Review `CLogicalNAryJoin::DeriveMaxCard` and understand what does MaxCard mean?
+* What is an xform? Review the method `CLogicalNAryJoin::PxfsCandidates` to view the applicable xform for `CLogicalNAryJoin` operator.
 ### (5) Algebrized preprocessed query
 
 ```js
