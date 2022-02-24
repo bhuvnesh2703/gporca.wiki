@@ -704,6 +704,7 @@ DETAIL:     {QUERY
 ```
 
 </details>
+
 **Exercise**:
 
 1) What are the input parameters to the function `exec_simple_query`? Print them. (Ex: In LLDB you could do : p variable_name)
@@ -1060,6 +1061,7 @@ DETAIL:  (
 ```
 
 </details>
+
 **Exercise**:
 
 1) Write a SQL query where you see a difference in `Parse Tree` and `Rewritten Parse Tree`?
