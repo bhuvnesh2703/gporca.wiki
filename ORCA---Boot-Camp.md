@@ -1276,7 +1276,7 @@ DXL Representation of Query Tree
   ```
 * All the `Logical` operators contains a method `PxfsCandidates` which defines the list of transformation (xforms) rules applicable for this operator.
 * In Algebrization phase, only Logical and Scalar Expression exists, thus Scalar are Physical Properties are derived and they don't change throughout their life cycle.
-* In order to view the Algebrized Query and Algebrized Preprocessed Query do the following
+In order to view the Algebrized Query and Algebrized Preprocessed Query do the following
 
 ```sql
 set client_min_messages=log;
