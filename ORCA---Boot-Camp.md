@@ -344,19 +344,19 @@ The following trees represent the state of the above sql query during it's life 
   * 2 Tables are being joined:
     * `BAR`
     * `FOO`
-  * Join Condition is:
+  * **Join Condition** is:
     * `FOO.empName=BAR.empName`
-  * Filter Condition is:
+  * **Filter Condition** is:
     * `FOO.empName='Rambo'`
-  * Projection: All the Columns of FOO and BAR are requested (or a.k.a projected)
+  * **Projection**: All the Columns of FOO and BAR are requested (or a.k.a projected)
     * `SELECT *`, where `*` represents all the columns.
 * If you look at the below parse tree, it's the same SQL query but represented by QUERY node.
 
   * 3 `RTE` are referred in `rtable` list, `RTE` stands for `Range Table Entries`, and it represents the relations
     * You could see the name `:aliasname foo` and `:aliasname bar`. The other members in RTE node are basically the metadata for the table.
     * Note: The `RTE` entries could be the relation which are used in the query, or intermediate relations created by the parser
-  * Join Tree `:jointree` contains the FROM part of the query (i.e `FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo'` ) where
-    * Join Condition: Found under the node `:jointree` -> `FROMEXPR` -> `JOINEXPR`
+  * **Join Tree** `:jointree` contains the FROM part of the query (i.e `FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo'` ) where
+    * **Join Condition**: Found under the node `:jointree` -> `FROMEXPR` -> `JOINEXPR`
       * `larg` or left argument is the relation referred by `RTE 1`, i.e FOO
       * `rarg` or right argument is the relation referred by `RTE 2`, i.e BAR
       * `rtindex` is the index into the `rtable` list which contains `RTE`
@@ -367,12 +367,12 @@ The following trees represent the state of the above sql query during it's life 
         * `varattno 1` indicates the first column for `FOO`, check `:colnames ("empname" "empid")` in `RTE`  for Foo
         * `varattno 1` indicates the first column for `BAR`, check `:colnames :colnames ("empname" "emplocation")` in `RTE` for BAR
         * So basically `FOO INNER JOIN BAR on FOO.empName=BAR.empName`
-    * Filter Condition under `:jointree`: `quals` under `FROMEXPR` contains `OPEXPR` which is the filter condition where
+    * **Filter Condition** under `:jointree`: `quals` under `FROMEXPR` contains `OPEXPR` which is the filter condition where
       * `OPEXPR` contains `args` which has
         * 1 VAR corresponding to `varno 1`, `varattno 1` which is FOO.empName
         * 1 CONST (Constant) corresponding to `'Rambo'`
         * So, basically `FOO.empName='Rambo'`
-  * Projection / Target List contains the columns projected in the query `SELECT *`
+  * **Projection / Target List** contains the columns projected in the query `SELECT *`
     * Refer to the `:targetList` containing references to `varno 3`. Target List refers to columns output by this node
     * It has 4 entries for the columns, varattno 1 to 4.
     * `varno 3` refers to the RTE at index 3 i.e `:aliasname unnamed_join` in `rtable` list
@@ -1126,17 +1126,15 @@ Note: Instead of rewritten parse tree, will use the term `query tree` going forw
 
 In order to view the below serialized DXL Representation (generate the minidump) of the query tree, do the following:
 
-  ```sql
-  --- 1. Set the GUC which will serialize the CDXLNode's
-  set optimizer_minidump=always;
-  --- 2. Run the query which you need to dump to a file a.k.a minidump file
-  SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';
-  --- 3. After the query is executed, go to the directory $COORDINATOR_DATA_DIRECTORY/minidumps or
-  --- $MASTER_DATA_DIRECTORY/minidumps. You should see the latest file of the name Minidump_XXXXXXXX_XXXXXX_XX_XX.mdp.
-  --- If you view the file using xmllint --format Minidump_XXXXXXXX_XXXXXX_XX_XX.mdp, it should show you the Serialized Query DXL Tree.
-  ```
-
-
+```sql
+--- 1. Set the GUC which will serialize the CDXLNode's
+set optimizer_minidump=always;
+--- 2. Run the query which you need to dump to a file a.k.a minidump file
+SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';
+--- 3. After the query is executed, go to the directory $COORDINATOR_DATA_DIRECTORY/minidumps or
+--- $MASTER_DATA_DIRECTORY/minidumps. You should see the latest file of the name Minidump_XXXXXXXX_XXXXXX_XX_XX.mdp.
+--- If you view the file using xmllint --format Minidump_XXXXXXXX_XXXXXX_XX_XX.mdp, it should show you the Serialized Query DXL Tree.
+```
 
 <details>
   <summary><b>Click to expand! DXL Representation of Query Tree</b></summary>
@@ -1219,21 +1217,26 @@ DXL Representation of Query Tree
 5) Review `COptimizer::PdxlnOptimize`, if `optimizer_minidump=always` is set, where does the serialization to dxl occur? (Attach a breakpoint to view)
 
 ### (4) Algebrized query
+
 * In Algebrization phase `COptimizer::PdxlnOptimize` calls `CTranslatorDXLToExpr::PexprTranslateQuery` to convert the DXLNode representation to an Expression
+
   * There are no transformation rules applied during this translation to simplfy the query. It is a 1-to-1 representation of the DXL Query Tree.
 * In ORCA, an Expression is represented by `CExpression` object. Some notes regarding an expression:
+
   * An Expression has an arity, i.e. the number of child expression. In the Algebrized query below `CLogicalSelect` has 2 childs, i.e  `CLogicalNAryJoin` and `CScalarCmp`
   * Expression has childs which are also expressions
   * Expression with 0 childs / arity are called leaf expressions. For ex: `CExpression` for `CScalarConst`
 * An expression is essentially a wrapper on top of an Operator. There are 3 types of operators
+
   1) **Scalar Operators**: They yield a scalar result. For ex: `CScalarIdent`.
      * All the scalar operators in ORCA are defined in their own cpp/header files and has a naming convention of the form `CScalar<identifier>`. Ex: CScalarIdent.cpp, CScalarConst.cpp
   2) **Logical Operators**: They represent the logical operation, and does not indicate implementation. Logical operators are high level operators that specify data transformations without specifying the physical execution alogrithms to be used. In the relational model, logical oeprators generally take tables as inputs and produce a single table output.
-  For ex: `CLogicalNAryJoin` indicates that it's a join of the several (in this case 2) childs with the `n-1` scalar child indicating the condition of the join. It does not indicate whether the join can be implemented using Hash Join, Nested Loop Join or Merge Join.
+     For ex: `CLogicalNAryJoin` indicates that it's a join of the several (in this case 2) childs with the `n-1` scalar child indicating the condition of the join. It does not indicate whether the join can be implemented using Hash Join, Nested Loop Join or Merge Join.
      * All the logical operators in ORCA are defined in their own cpp/header files and has a naming convention of the form `CLogical<identifier>`. Ex: CLogicalNAryJoin.cpp, CLogicalGet.cpp
-  3) **Physical Operators**: They represent specific algorithm that implement a particular database operation. One or more physical execution algorithm can be used in a database for implementing a given logical operator. For instance, a logical join operator can be implemented using Hash Join, Nested Loop Join and Merge Join. 
-  For ex: `CLogicalNAryJoin` can be transformed to another logical operator `CLogicalInnerJoin` and it can be implemented using physical operators like `CPhysicalHashJoin` or `CPhysicalNLJoin` which represents the execution algorithm which will be used.
+  3) **Physical Operators**: They represent specific algorithm that implement a particular database operation. One or more physical execution algorithm can be used in a database for implementing a given logical operator. For instance, a logical join operator can be implemented using Hash Join, Nested Loop Join and Merge Join.
+     For ex: `CLogicalNAryJoin` can be transformed to another logical operator `CLogicalInnerJoin` and it can be implemented using physical operators like `CPhysicalHashJoin` or `CPhysicalNLJoin` which represents the execution algorithm which will be used.
 * Considering the 3 types of operators, there are 3 types of expression.
+
   1) **Scalar Expressions**:  A wrapper on Scalar operators.
      1) Scalar Expressions have **Scalar Properties**. Refer `CDrvdPropScalar::Derive` to view all the properties derived from Scalar Expressions. Some examples are:
         1) Used Columns, i.e the columns used in the Scalar Condition. For the query in consideration, `"empname" (0)` and `"empname" (9)`
@@ -1243,6 +1246,7 @@ DXL Representation of Query Tree
         ```bash
         Defined Columns: [], Used Columns: ["empname" (0)], Set Returning Function Columns: [], Has Subqs: [0], Function Properties: [Immutable], Has Non-scalar Funcs: [0], ",
         ```
+
         Note: `IMMUTABLE` is the default for Function Properties for Scalar Operators, in this case the operator is not a function but a `CScalarIdent` so this is not relevant.
   2) **Logical Expressions**: A wrapper on Logical operators.
      1) Logical Expressions have **Relational Properties**. Refer to all the properties at `CDrvdPropRelational::Derive`. Some examples are:
@@ -1254,13 +1258,14 @@ DXL Representation of Query Tree
         ```
   3) **Physical Expressions**: A wrapper on Physical operators.
      1) Physical Expression have **Plan Properties**. Refer to all the properties at `CDrvdPropPlan::Derive`. Some examples are:
-        1) Order Spec, i.e what kind of ordering specification is delivered by this expression. 
+        1) Order Spec, i.e what kind of ordering specification is delivered by this expression.
         2) Distribution Spec, i.e what kind of distribution is delivered by this expression. Ex: `Hash Distribution`, `Random Distribution`, etc.
      2) Example of Drvd Plan Properties for expression containing operator `CPhysicalTableScan "bar" ("bar")`. At this stage, the physical operators are not created. We will discuss more later during Implementation and Optimization Phase about Plan Properties.
         ```bash
         Drvd Plan Props (ORD: <empty>, DIST: RANDOM, REWIND: MARK-RESTORE NO-MOTION), Part-Index Map: [], Part Filter Map: , CTE Map: []"
         ```
 * How an expression is created, refer to the constructors in `CExpression.cpp` for details. Ex:
+
   ```c++
   1) Create an operator
   CLogicalGet *popGet = GPOS_NEW(m_mp) CLogicalGet(m_mp, pname, ptabdesc);
@@ -1269,13 +1274,14 @@ DXL Representation of Query Tree
   ```
 * All the `Logical` operators contains a method `PxfsCandidates` which defines the list of transformation (xforms) rules applicable for this operator.
 * In Algebrization phase, only Logical and Scalar Expression exists, thus Scalar are Physical Properties are derived and they don't change throughout their life cycle.
-
 * In order to view the Algebrized Query and Algebrized Preprocessed Query do the following
+
 ```sql
 set client_min_messages=log;
 set optimizer_print_query=on;
 SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';
-  ```
+```
+
 ```js
 Algebrized query:
 +--CLogicalSelect
@@ -1289,12 +1295,15 @@ Algebrized query:
       |--CScalarIdent "empname" (0)
       +--CScalarConst (3894216960.000)
 ```
+
 **Exercise**
+
 * Review the different function volatility properties: https://www.postgresql.org/docs/current/xfunc-volatility.html
 * Write a query involving join of 3 tables and print out the Algebrized Query and Algebrized Preprocessed Query and review the tree
 * Review the `Logical`, `Physical` and `Scalar` operators defined in the file `COperator.h` for the `enum EOperatorId`
 * Review `CLogicalNAryJoin::DeriveMaxCard` and understand what does MaxCard mean?
 * What is an xform? Review the method `CLogicalNAryJoin::PxfsCandidates` to view the applicable xform for `CLogicalNAryJoin` operator.
+
 ### (5) Algebrized preprocessed query
 
 ```js
