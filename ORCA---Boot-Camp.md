@@ -208,7 +208,7 @@ https://www.postgresql.org/docs/current/using-explain.html
    1. List the processes on your system which has both `postgres` and `con` in them
       Ex: On macOS, run the command `ps -ef | egrep postgres | egrep con`
    2. Start a `psql` session, and then run the command on the other terminal to the list the processes. Do you see any entries?
-   3. On the `psql session`, now run `SELECT pg_backend_end()` and list the processes
+   3. On the `psql session`, now run `SELECT pg_backend_pid()` and list the processes
       1. Do you see a process with the same pid as listed by `SELECT pg_backend_pid()`?
       2. Run the query `SELECT * from pg_stat_activity` and see the value of `sess_id` column. Does it match with `conXX` number on the other terminal?
          1. Read about the `pg_stat_activity` catalog table.
@@ -1443,12 +1443,24 @@ flowchart LR
    D-->H[Logical Expression Tree Alternative n]
 ```
 
+```flow
+st=>start: Start
+e=>end: End
+op1=>operation: My Operation
+sub1=>subroutine: My Subroutine
+cond=>condition: Yes or No?
+io=>inputoutput: catch something...
+st->op1->cond
+cond(yes)->io->e
+cond(no)->sub1(right)->op1
+```
+
 * For the query in consideration, the **MEMO** will be like below after **EXPLORATION**
 
 <details>
 <summary><b>Click to expand! MEMO after EXPLORATION</b></summary>
 
-```bash
+```js
 ROOT
 Group 10 (#GExprs: 3):
   0: CLogicalNAryJoin [ 4 8 9 ]
