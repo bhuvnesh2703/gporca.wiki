@@ -1448,10 +1448,9 @@ Algebrized preprocessed query:
       * As mentioned previously, a group will contain all equivalent Group Expression Alternatives, thus at this stage all the Group currently have only 1 Group Expression.
       * During the Exploration, Implementation and Optimization phase, new Group Expression Alternatives will be inserted into the groups.
 
-```bash
-7.Insert the resulting Expressions Back to the MEMO
+```bash                
                               ┌───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-                              │                                                                                                                                                                                   │
+                              │    7.Insert the resulting Expressions Back to the MEMO                                                                                                                            │
                               │                                                                                                                                                                                   │
                               │                                                                                                                                                                                   │
                               ▼                                                                                                                                                                                   │
