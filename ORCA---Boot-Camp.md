@@ -1423,31 +1423,18 @@ Group 0 (#GExprs: 1):
 
 * Until now, all the stages were like a pipeline with 1 input and 1 output, and the output was passed to subsequent stages.
 
-```mermaid
-flowchart LR
-   A[Input Tree]-->B[Some Rule Engine]
-   B-->C[Output Tree]
+```bash
+┌────────────────────────┐            ┌──────────────────────────┐           ┌──────────────────────────┐
+│                        │            │                          │           │                          │
+│    Input Query Tree    ├───────────►│    Transformation Rule   ├──────────►│    Output Query Tree     │
+│                        │            │                          │           │                          │
+└────────────────────────┘            └──────────────────────────┘           └──────────────────────────┘
 ```
 
 * In **Exploration**, there could be n transformation rules (a.k.a. Xform) applied on the `Logical Expression Tree` to produce 0 or n `Logical Expression Tree` output
 * The input and output are both `Logical Expression Tree`. Refer to the flowchart below.
 
-```mermaid
-flowchart LR
-   A[Logical Expression Tree]-->B[Xform 1] & C[Xform 2] & D[Xform n]
-   B-->E[Logical Expression Tree Alternative 1]
-   B-->F[Logical Expression Tree Alternative 2]
-   C-->G[Logical Expression Tree Alternative 3]
-   D-->H[Logical Expression Tree Alternative n]
-```
 
-+------------------------+             +-------------------------+           +--------------------------+
-|                        |             |                         |           |                          |
-|                        |             |                         |           |                          |
-|    Input Query Tree    +------------>|    RUle ENGINE          +---------->|  Output Query Tree       |
-|                        |             |                         |           |                          |
-|                        |             |                         |           |                          |
-+------------------------+             +-------------------------+           +--------------------------+
 
 * For the query in consideration, the **MEMO** will be like below after **EXPLORATION**
 
