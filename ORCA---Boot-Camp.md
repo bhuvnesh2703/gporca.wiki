@@ -335,7 +335,7 @@ SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='R
 
 The following trees represent the state of the above sql query during it's life cycle
 
-### (1) Parse Tree
+## (1) Parse Tree
 
 * Incoming SQL query is checked for syntax and is converted to the data structure represented by QUERY node
 * Refer to `typedef struct Query` in `parsenodes.h` to understand the meaning of different nodes
@@ -731,7 +731,7 @@ DETAIL:     {QUERY
     3) `:opfuncid 67` -> `Relation: pg_proc, Column oid`
     4) `:opno 98` -> `Relation: pg_operator, Column oid`
 
-### (2) Rewritten Parse Tree
+## (2) Rewritten Parse Tree
 
 * There is no difference in `Parse Tree` and `Rewritten Parse Tree` in this particular case
 
@@ -1066,7 +1066,7 @@ DETAIL:  (
 
 1) Write a SQL query where you see a difference in `Parse Tree` and `Rewritten Parse Tree`?
 
-### (3) Query DXL
+## (3) Query DXL
 
 Note: Instead of rewritten parse tree, will use the term `query tree` going forward.
 
@@ -1218,7 +1218,7 @@ DXL Representation of Query Tree
 4) What are traceflags? Can you run the minidump again to print the Algebrized query too? (Hint: `EopttracePrintQuery`)
 5) Review `COptimizer::PdxlnOptimize`, if `optimizer_minidump=always` is set, where does the serialization to dxl occur? (Attach a breakpoint to view)
 
-### (4) Algebrized query
+## (4) Algebrized query
 
 * In Algebrization phase `COptimizer::PdxlnOptimize` calls `CTranslatorDXLToExpr::PexprTranslateQuery` to convert the DXLNode representation to an Expression
   
@@ -1308,7 +1308,7 @@ Algebrized query:
 * Review `CLogicalNAryJoin::DeriveMaxCard` and understand what does MaxCard mean?
 * What is an xform? Review the method `CLogicalNAryJoin::PxfsCandidates` to view the applicable xform for `CLogicalNAryJoin` operator.
 
-### (5) Algebrized preprocessed query
+## (5) Algebrized preprocessed query
 
 * During preprocessing, a set of established rules are applied to the incoming Algebrized Query.
 * Refer `CExpressionPreprocessor::PexprPreprocess` to view the implementation of the preprocessing rules. Example rules:
@@ -1493,7 +1493,7 @@ Algebrized preprocessed query:
     2) list of jobs that are ready to execute
     3) list of suspended jobs.
 
-#### Overview: Exploration and Implementation Phase (Have excluded the complexity of Scheduler, Jobs, etc. to keep it simple)
+## Overview: Exploration and Implementation Phase (Have excluded the complexity of Scheduler, Jobs, etc. to keep it simple)
 
 * Except the types of operator generated during Exploration (Logical => Logical) and Implementation (Logical => Physical) Phase, the process is similar
 * There are no Transform / CXform for Optimization Phase, so have excluded it from the below diagram
@@ -1585,7 +1585,7 @@ Algebrized preprocessed query:
 └───────────────────────────────┘
 ```
 
-### (6) Exploration
+## (6) Exploration
 
 * During exploration, all the equivalent `Logical Expression Tree` are explored / created.
 * In **Exploration**, there could be n transformation rules (a.k.a. Xform) applied on the `Logical Expression Tree` to produce 0 or n `Logical Expression Tree` output
@@ -1667,7 +1667,7 @@ Algebrized preprocessed query:
         +--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
   ```
 
-### (7) Implementation
+## (7) Implementation
 
 * During Implementation, `Physical Expression Tree` are created from `Logical Expression Tree`
 * In **Implementation**, there could be n transformation rules (a.k.a. Xform) applied on the `Logical Expression Tree` to produce 0 or n `Physical Expression Tree` output
@@ -1759,7 +1759,7 @@ Algebrized preprocessed query:
         +--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
   ```
 
-### (8) Optimization
+## (8) Optimization
 
 ```js
 +--CPhysicalMotionGather(master)   rows:1   width:88  rebinds:1   cost:862.000884   origin: [Grp:10, GrpExpr:5]
@@ -1780,7 +1780,7 @@ Algebrized preprocessed query:
          +--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
 ```
 
-### (9) Plan DXL
+## (9) Plan DXL
 
 <details>
   <summary><b>Click to expand! DXL Representation of Plan</b></summary>
@@ -1924,7 +1924,7 @@ Algebrized preprocessed query:
 
 </details>
 
-### (10) Planned Statement
+## (10) Planned Statement
 
 <details>
  <summary><b>Click to expand! Planned Statement </b></summary>
@@ -2643,7 +2643,7 @@ QUERY PLAN
  Optimizer: Pivotal Optimizer (GPORCA)
 ```
 
-### Lifecyle during Exploration, Implementation and Optimization Phases
+# Lifecyle during Exploration, Implementation and Optimization Phases
 
 [[images/OptimizationImplemenationExploration.png]]
 
