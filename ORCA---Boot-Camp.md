@@ -1807,8 +1807,10 @@ Algebrized preprocessed query:
 ## (8) Optimization
 
 * Optimization phase refers to the enforcement of the below Properties using Physical Operators
-  
-  |S.No | Property | Enforcer |
+
+
+
+|S.No | Property | Enforcer |
 |:---|:--- | :--- |
 |1. |  Distribution | Motion |
 |2. |  Order | Sort |
@@ -1816,8 +1818,6 @@ Algebrized preprocessed query:
 |4. |  Partition Propagation | Partition Selector |
 |5. |  CTEs | None |
 |6. |  Output Columns | None |
-  
-  
 
 
 ```js
