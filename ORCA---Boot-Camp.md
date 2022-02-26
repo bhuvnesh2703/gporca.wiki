@@ -1380,12 +1380,24 @@ Algebrized preprocessed query:
     1: CLogicalInnerJoin [ 4 8 9 ]
     2: CLogicalInnerJoin [ 8 4 9 ]
     ```
+  * **Design details for Group**
+    * CGroup provides APIs for iterating on contained expressions, and finding the optimal expressions under a given optimization context.
+    * In order to provide synchronized group access for multiple threads that modify the internal data structures of the same group, all data structure modification operations go through a proxy object that maintains a spin lock to provide isolation of conflicting operations. 
+    * CGroup maintains a container of relational properties that are delivered by all group expressions (e.g., schema).  Group’s relational properties are initialized when the first group expression is created and inserted to the group. 
+    * CGroup maintains a set of job queues to keep track of all active jobs with the same objective (e.g., exploring the group). The Scheduler component is responsible for scheduling the execution of jobs in the job queues during Memo population. The key idea is not to allow two jobs with the same objective to run concurrently. 
+    * CGroup has a state data member representing the current state of the group, which advances during optimization. The possible group states are Unexplored, Exploring, Explored, Implementing, Implemented, Optimizing and Optimized.
+
 * **GROUP EXPRESSION**
   * Each group expression is an operator having other groups as children.
   * Ex:
     ```bash
     0: CLogicalNAryJoin [ 4 8 9 ]
     ```
+  * **Design detail of Group Expression**
+    * Each CGroupExpression maintains a back pointer to its containing group, and an array of child groups. 
+    * CGroupExpression maintains the Id of the transformation rule that was used to generate the expression. This is important to avoid applying incompatible transformation rules to a given group expression. 
+    * CGroupExpression has a state data member representing the current state of the group expression, which advances during optimization. Similar to group states, the possible group expression states are Unexplored, Exploring, Explored, Implementing and Implemented.
+
 * **MEMO:**
   * Memo is a data structure that compactly encodes a search space representing the alternatives available to optimizer when optimizing a given query.
   * Memo maintains a set of groups
@@ -1394,10 +1406,10 @@ Algebrized preprocessed query:
   * Such recursive structure of the Memo allows implicit encoding of many possible operator trees, which provides a highly compact encoding of the optimization space.
   * Populating the memo starts by copying-in an initial query plan, where every plan operator is mapped to one group.
   * A specific group, corresponding to plan’s root, is designated as the root group.
-  * The different alternatives of implementing the given query are then derived by applying transformation rules that can either produce equivalent expressions (e.g., Join (A,B) 🡪 Join (B,A)), or  physical implementations of existing expressions (e.g., Join(A,B) 🡪 Hash Join (A,B)).
+  * The different alternatives of implementing the given query are then derived by applying transformation rules that can either produce equivalent expressions (e.g., Join (A,B) and Join (B,A)), or  physical implementations of existing expressions (e.g., Join(A,B) => Hash Join (A,B)).
   * The results of applying transformation rules are copied-in to the memo, which may result in creating new groups and/or adding new expressions to existing groups.
   * When all desired transformation rules are applied, the cheapest execution plan is copied-out of the memo by picking the implementation alternatives that achieve lowest cost.
-  * _For the preprocessed query in Step 5, the **MEMO** looks like the one shown below._
+  * _For the preprocessed query in Step 5, the **MEMO** looks like the one shown below after it's initialized with the Algebrized Preprocessed Query._
     
     <details>
     <summary><b>Click to expand! Memo for the preprocessed query in Step 5</b></summary>
@@ -1448,13 +1460,14 @@ Algebrized preprocessed query:
       * As mentioned previously, a group will contain all equivalent Group Expression Alternatives, thus at this stage all the Group currently have only 1 Group Expression.
       * During the Exploration, Implementation and Optimization phase, new Group Expression Alternatives will be inserted into the groups.
   * **Design Details for MEMO**
+    * CMemo component encapsulates the details of the optimizer’s plan lookup structure. It provides APIs to copy expressions in and out of the memo. It also maintains an internal hash table that is used for looking up existing group expressions.
     * Memo maintains a pointer to the root group, which is set after engine initializes the Memo data structure. 
     * The goal of the main optimization job is to optimize the root group. 
     * Memo maintains a synchronized list of groups that can be created and inserted in parallel by multiple threads during Memo population. 
     * Memo maintains a synchronized hashtable for looking up/inserting group expressions. 
     * Inserting a new group expression to the Memo is done by first looking up the given group expression in the hashtable. If it exists, insertion request fails since another thread has already inserted the same group expression. Otherwise, the Memo API returns the group that contains the given group expression. The returned group might be created on the fly during group expression insertion, or it could be a group that already exists in the Memo.
 
-
+### Overview: Exploration or Implementation Process (Have excluded the complexity of Scheduler, etc. to keep it simple)
 ```bash
 ┌───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
                               │    7.Insert the resulting Expressions Back to the MEMO                                                                                                                            │
