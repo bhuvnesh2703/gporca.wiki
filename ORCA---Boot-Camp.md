@@ -1368,15 +1368,15 @@ Algebrized preprocessed query:
   * The entire optimization process is then triggered by a task to optimize the top group of the initial search space, which in turns triggers optimization of smaller and smaller subgroups in the search space.
   * Optimizing a group means finding the best plan in the group (which is called as optimization goal) and therefore applies rules to all expressions.
 * **MEMO:**
-  * Memo is a data structure that compactly encodes a search space representing the alternatives available to optimizer when optimizing a given query. 
-  * Memo maintains a set of groups representing the different sub-goals of a query plan, where each sub-goal corresponds to a node in the query plan tree. 
-  * Each group contains a number of planning alternatives, represented as different group expressions, that all achieve the group’s goal. 
-  * Each group expression is an operator having other groups as children. 
-  * Such recursive structure of the Memo allows implicit encoding of many possible operator trees, which provides a highly compact encoding of the optimization space. 
-  * Populating the memo starts by copying-in an initial query plan, where every plan operator is mapped to one group. 
-  * A specific group, corresponding to plan’s root, is designated as the root group. 
-  * The different alternatives of implementing the given query are then derived by applying transformation rules that can either produce equivalent expressions (e.g., Join (A,B) 🡪 Join (B,A)), or  physical implementations of existing expressions (e.g., Join(A,B) 🡪 Hash Join (A,B)).  
-  * The results of applying transformation rules are copied-in to the memo, which may result in creating new groups and/or adding new expressions to existing groups. 
+  * Memo is a data structure that compactly encodes a search space representing the alternatives available to optimizer when optimizing a given query.
+  * Memo maintains a set of groups representing the different sub-goals of a query plan, where each sub-goal corresponds to a node in the query plan tree.
+  * Each group contains a number of planning alternatives, represented as different group expressions, that all achieve the group’s goal.
+  * Each group expression is an operator having other groups as children.
+  * Such recursive structure of the Memo allows implicit encoding of many possible operator trees, which provides a highly compact encoding of the optimization space.
+  * Populating the memo starts by copying-in an initial query plan, where every plan operator is mapped to one group.
+  * A specific group, corresponding to plan’s root, is designated as the root group.
+  * The different alternatives of implementing the given query are then derived by applying transformation rules that can either produce equivalent expressions (e.g., Join (A,B) 🡪 Join (B,A)), or  physical implementations of existing expressions (e.g., Join(A,B) 🡪 Hash Join (A,B)).
+  * The results of applying transformation rules are copied-in to the memo, which may result in creating new groups and/or adding new expressions to existing groups.
   * When all desired transformation rules are applied, the cheapest execution plan is copied-out of the memo by picking the implementation alternatives that achieve lowest cost.
   * _For the preprocessed query in Step 5, the **MEMO** looks like the one shown below._
 
@@ -1430,6 +1430,7 @@ Group 0 (#GExprs: 1):
 * During the Exploration, Implementation and Optimization phase, new Group Expression Alternatives will be inserted into the groups.
 
 ```bash
+
                               7.Insert the resulting Expressions Back to the MEMO
                               ┌───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
                               │                                                                                                                                                                                   │
