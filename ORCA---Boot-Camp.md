@@ -49,21 +49,21 @@ git checkout 6X_STABLE
 ### Configure, Compiling and Installing Greenplum Binaries
 
 * Configure
-
+  
   Note: `--prefix` determines where the Greenplum binaries will be installed, so please ensure you have write permission
   on the directory provided.
   There may be errors due to missing libraries during the below steps, please keep a note of them. It will help if you can raise
   a PR to update the dependencies section to include the libraries into the installation scripts.
-
+  
   ```bash
   # To enable debug and assert symbols: (If you want to attach to the database processes and step through the code)
   cd ~/workspace/gpdb
   export CFLAGS="-fno-omit-frame-pointer -O0 -pthread -g -g3 $CFLAGS"
-  ./configure --with-perl --with-python --prefix=/usr/local/gpdb --without-zstd --disable-gpfdist --disable-gpcloud --enable-debug --enable-cassert 
+  ./configure --with-perl --with-python --prefix=/usr/local/gpdb --without-zstd --disable-gpfdist --disable-gpcloud --enable-debug --enable-cassert
   ```
-
+  
   OR
-
+  
   ```bash
   # To build with standard optimization
   cd ~/workspace/gpdb
@@ -71,14 +71,14 @@ git checkout 6X_STABLE
   ./configure --with-perl --with-python --prefix=/usr/local/gpdb --without-zstd --disable-gpfdist --disable-gpcloud
   ```
 * Compile and Install
-
+  
   Setup an alias to `gmake` if it doesn't exist
-
+  
   ```bash
   gmake --version
   alias gmake=`which make`
   ```
-
+  
   ```bash
   cd ~/workspace/gpdb
   # For bear 2.x use: 
@@ -340,7 +340,7 @@ The following trees represent the state of the above sql query during it's life 
 * Incoming SQL query is checked for syntax and is converted to the data structure represented by QUERY node
 * Refer to `typedef struct Query` in `parsenodes.h` to understand the meaning of different nodes
 * What do we know for the query `EXPLAIN SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';`
-
+  
   * 2 Tables are being joined:
     * `BAR`
     * `FOO`
@@ -351,7 +351,7 @@ The following trees represent the state of the above sql query during it's life 
   * **Projection**: All the Columns of FOO and BAR are requested (or a.k.a projected)
     * `SELECT *`, where `*` represents all the columns.
 * If you look at the below parse tree, it's the same SQL query but represented by QUERY node.
-
+  
   * 3 `RTE` are referred in `rtable` list, `RTE` stands for `Range Table Entries`, and it represents the relations
     * You could see the name `:aliasname foo` and `:aliasname bar`. The other members in RTE node are basically the metadata for the table.
     * Note: The `RTE` entries could be the relation which are used in the query, or intermediate relations created by the parser
@@ -711,11 +711,11 @@ DETAIL:     {QUERY
 2) What is `nodeToString` function used for, what all nodes can you print using it? (Ex: In LLDB / GDB you could use it like: p nodeToString(parsetree_list))
    1) Also, try using `p pretty_format_node_dump(nodeToString(parsetree_list))`
       * If the content printed is lengthy, it may be trimmed, you set the following parameter for lldb
-
+        
         ```lldb
-             setting set target.max-string-summary-length 10000
+        setting set target.max-string-summary-length 10000
         ```
-
+        
         Put it in `~/.lldbinit` so that you don't have to set it every time.
 3) Navigate and understand the methods used to parse and rewrite the query? What are the main functions?
 4) What is a `:commandType 1`? What are the different values for it?
@@ -1071,26 +1071,26 @@ DETAIL:  (
 Note: Instead of rewritten parse tree, will use the term `query tree` going forward.
 
 * At a high level, the process is,
-
+  
   1) Create an equivalent CDXLNode representation of the query tree Nodes bottom up.
   2) The Serialization helpers, ex: `CDXLTableDescr.cpp` to enable writing to the minidump file if `optimizer_minidump=always`
   3) The Deserialization helpers, ex: as listed in `CParseHandlerTableDescr.cpp` to enable reading from the minidump file
 * Why Query DXL representation?
-
+  
   * The intent is to allow pluggable interface for ORCA,i.e. if a xml file (i.e. minidump file) containing the serialized representation of the query is provided, one does not need
     a running database to generate the plan.
   * It could be plugged to any database provided the translating functions (i.e. query tree to dxl and dxl to planned statement) are written for the database.
 * The file `CTranslatorQueryToDXL.cpp` as the name suggest, it contains the driving code for `query tree to dxl translation`.
 * `Query Tree` To `DXL` translation is invoked via `COptTasks::OptimizeTask` by calling `query_to_dxl_translator->TranslateQueryToDXL();`
 * In `COptTasks::OptimizeTask`, prior to translating the query tree into dxl representation, the query tree is sent for Normalization while creating the object for `query_to_dxl_translator`. During normalization the following modification to the query tree are done:
-
+  
   * Flattening join alias vars
   * Converting Distinct clause to Grouping clause
   * Pulling up Having clause into a Select
   * Normalization of Group by and Window Operators project list
     Note: Refer to the function: `CQueryMutators::NormalizeQuery`
 * The query could be of the types supported by `typedef enum CmdType`, ORCA supports the below 4 and fallbacks to planner for anything else. For the query in consideration the `commandType` is `1`. i.e. `CMD_SELECT`
-
+  
   * CMD_SELECT
     * SELECT (Ex: SELECT * FROM table)
     * CTAS (Ex: CREATE TABLE mytable AS SELECT * FROM yourtable)
@@ -1100,7 +1100,7 @@ Note: Instead of rewritten parse tree, will use the term `query tree` going forw
     Note: Refer to the function: `CTranslatorQueryToDXL::TranslateQueryToDXL()`
 * During "Query Tree to DXL Translation" the operators are represented using an `CDXLNode` class object. Refer to `CDXLNode.cpp` for available constructors.
 * For the query in consideration, as we noted during `Parse Tree` analysis, `Join Tree` and the `Projection List` were the primary members holding the crux of the query supported by members like `rtable`. In the DXL representation below,
-
+  
   * The content between `<dxl:LogicalSelect>` represent `FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';`
     * The `LogicalSelect` has primarily 2 childs, i.e
       * `<dxl:Comparison` element that represents `FOO.empName='Rambo'`
@@ -1201,11 +1201,11 @@ DXL Representation of Query Tree
 **Exercise**:
 
 1) Create a minidump file for the query: `SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';` and review the contents
-
+   
    1) Does the minidump file also contain the Plan and Metadata? Review the metadata section in the minidump file to understand the information captured.
 2) Review the method `CTranslatorScalarToDXL::CreateScalarCmpFromOpExpr` to see how a GPDB OpExpr is converted to a CDXLNode representation
 3) Stop the database, and run the query using the minidump file generated in step 1)
-
+   
    ```bash
    cd ~/workspace/gpdb/src/backend/gporca
    cmake -GNinja -D CMAKE_BUILD_TYPE=Debug -H. -Bbuild.debug
@@ -1213,7 +1213,7 @@ DXL Representation of Query Tree
    cd build.debug
    ./server/gporca_test -d $COORDINATOR_DATA_DIRECTORY/minidumps/<minidump_file_name> -T 101001
    ```
-
+   
    Note: -T 101001 or `EopttracePrintPlan` prints the Physical Plan for the query in minidump. Refer to `libnaucrates/include/naucrates/traceflags/traceflags.h` for viewing the traceflags available.
 4) What are traceflags? Can you run the minidump again to print the Algebrized query too? (Hint: `EopttracePrintQuery`)
 5) Review `COptimizer::PdxlnOptimize`, if `optimizer_minidump=always` is set, where does the serialization to dxl occur? (Attach a breakpoint to view)
@@ -1221,15 +1221,15 @@ DXL Representation of Query Tree
 ### (4) Algebrized query
 
 * In Algebrization phase `COptimizer::PdxlnOptimize` calls `CTranslatorDXLToExpr::PexprTranslateQuery` to convert the DXLNode representation to an Expression
-
+  
   * There are no transformation rules applied during this translation to simplfy the query. It is a 1-to-1 representation of the DXL Query Tree.
 * In ORCA, an Expression is represented by `CExpression` object. Some notes regarding an expression:
-
+  
   * An Expression has an arity, i.e. the number of child expression. In the Algebrized query below `CLogicalSelect` has 2 childs, i.e  `CLogicalNAryJoin` and `CScalarCmp`
   * Expression has childs which are also expressions
   * Expression with 0 childs / arity are called leaf expressions. For ex: `CExpression` for `CScalarConst`
 * An expression is essentially a wrapper on top of an Operator. There are 3 types of operators
-
+  
   1) **Scalar Operators**: They yield a scalar result. For ex: `CScalarIdent`.
      * All the scalar operators in ORCA are defined in their own cpp/header files and has a naming convention of the form `CScalar<identifier>`. Ex: CScalarIdent.cpp, CScalarConst.cpp
   2) **Logical Operators**: They represent the logical operation, and does not indicate implementation. Logical operators are high level operators that specify data transformations without specifying the physical execution alogrithms to be used. In the relational model, logical oeprators generally take tables as inputs and produce a single table output.
@@ -1238,19 +1238,19 @@ DXL Representation of Query Tree
   3) **Physical Operators**: They represent specific algorithm that implement a particular database operation. One or more physical execution algorithm can be used in a database for implementing a given logical operator. For instance, a logical join operator can be implemented using Hash Join, Nested Loop Join and Merge Join.
      For ex: `CLogicalNAryJoin` can be transformed to another logical operator `CLogicalInnerJoin` and it can be implemented using physical operators like `CPhysicalHashJoin` or `CPhysicalNLJoin` which represents the execution algorithm which will be used.
 * Considering the 3 types of operators, there are 3 types of expression.
-
+  
   1) **Scalar Expressions**:  A wrapper on Scalar operators.
      1) Scalar Expressions have **Scalar Properties**. Refer `CDrvdPropScalar::Derive` to view all the properties derived from Scalar Expressions. Some examples are:
-
+        
         1) Used Columns, i.e the columns used in the Scalar Condition. For the query in consideration, `"empname" (0)` and `"empname" (9)`
         2) Existence of Subquery, i.e if the scalar condition has any subquery.
         3) Function Properties, i.e if the salar condition has any function and the type of function `IMMUTABLE`, `VOLATILE`, etc.
      2) Example of Scalar Properties for expression containing operator `CScalarIdent "empname" (0)`
-
+        
         ```bash
         Defined Columns: [], Used Columns: ["empname" (0)], Set Returning Function Columns: [], Has Subqs: [0], Function Properties: [Immutable], Has Non-scalar Funcs: [0], ",
         ```
-
+        
         Note: `IMMUTABLE` is the default for Function Properties for Scalar Operators, in this case the operator is not a function but a `CScalarIdent` so this is not relevant.
   2) **Logical Expressions**: A wrapper on Logical operators.
      1) Logical Expressions have **Relational Properties**. Refer to all the properties at `CDrvdPropRelational::Derive`. Some examples are:
@@ -1269,7 +1269,7 @@ DXL Representation of Query Tree
         Drvd Plan Props (ORD: <empty>, DIST: RANDOM, REWIND: MARK-RESTORE NO-MOTION), Part-Index Map: [], Part Filter Map: , CTE Map: []"
         ```
 * How an expression is created, refer to the constructors in `CExpression.cpp` for details. Ex:
-
+  
   ```c++
   1) Create an operator
   CLogicalGet *popGet = GPOS_NEW(m_mp) CLogicalGet(m_mp, pname, ptabdesc);
@@ -1408,7 +1408,6 @@ Group 1 ():
 Group 0 (#GExprs: 1):
 0: CLogicalGet "foo" ("foo"), Columns: ["empname" (0), "empid" (1), "ctid" (2), "xmin" (3), "cmin" (4), "xmax" (5), "cmax" (6), "tableoid" (7), "gp_segment_id" (8)] Key sets: {[2,8]} [ ]
 ",
-
 ```
 
 </details>
@@ -1428,7 +1427,6 @@ Group 0 (#GExprs: 1):
 flowchart LR
    A[Input Tree]-->B[Some Rule Engine]
    B-->C[Output Tree]
-  
 ```
 
 * In **Exploration**, there could be n transformation rules (a.k.a. Xform) applied on the `Logical Expression Tree` to produce 0 or n `Logical Expression Tree` output
@@ -1443,17 +1441,13 @@ flowchart LR
    D-->H[Logical Expression Tree Alternative n]
 ```
 
-```flow
-st=>start: Start
-e=>end: End
-op1=>operation: My Operation
-sub1=>subroutine: My Subroutine
-cond=>condition: Yes or No?
-io=>inputoutput: catch something...
-st->op1->cond
-cond(yes)->io->e
-cond(no)->sub1(right)->op1
-```
++------------------------+             +-------------------------+           +--------------------------+
+|                        |             |                         |           |                          |
+|                        |             |                         |           |                          |
+|    Input Query Tree    +------------>|    RUle ENGINE          +---------->|  Output Query Tree       |
+|                        |             |                         |           |                          |
+|                        |             |                         |           |                          |
++------------------------+             +-------------------------+           +--------------------------+
 
 * For the query in consideration, the **MEMO** will be like below after **EXPLORATION**
 
@@ -1501,10 +1495,10 @@ Group 0 (#GExprs: 1):
 </details>
 
 * In the **MEMO** above, in the ROOT group there are 2 Group Expressions inserted
-
+  
   * CLogicalInnerJoin [ **4 8** 9 ]
   * CLogicalInnerJoin [ **8 4** 9 ]
-
+  
   Note: The difference in the Group Expression is the order of the 0th and 1st child
 * All the group expression in the ROOT group represent the same query tree, but achieve it differently
 * During exploration, there will be several alternatives created, one of the alternative created as `CLogicalInnerJoin [ 4 8 9 ]` represents the below tree
@@ -2414,7 +2408,7 @@ plan:
 ### Planned Statement (Printed by Explain)
 
 ```sql
-                                           QUERY PLAN
+QUERY PLAN
 -------------------------------------------------------------------------------------------------
  Gather Motion 2:1  (slice2; segments: 2)  (cost=0.00..862.00 rows=1 width=28)
    ->  Hash Join  (cost=0.00..862.00 rows=1 width=28)
@@ -2428,3 +2422,4 @@ plan:
                      Filter: (empname = 'Rambo'::text)
  Optimizer: Pivotal Optimizer (GPORCA)
 ```
+
