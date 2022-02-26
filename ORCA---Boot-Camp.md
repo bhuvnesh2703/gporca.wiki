@@ -2599,3 +2599,4 @@ QUERY PLAN
  Optimizer: Pivotal Optimizer (GPORCA)
 ```
 
+[[images/OptimizationImplemenationExploration.png]]
