@@ -1535,8 +1535,8 @@ Algebrized preprocessed query:
   5) Insert the resulting expression back to the MEMO
   6) Newly inserted expressions will be eligible to be pulled if they have `PxfsCandidates` to be applied, and will go through Step 1 -> 6
 
-```bash
-┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+```text
+                              ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
                               │    7.Insert the resulting Expressions Back to the MEMO                                                                                                                                       │
                               │                                                                                                                                                                                              │
                               │                                                                                                                                                                                              │
