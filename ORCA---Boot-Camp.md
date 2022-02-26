@@ -1420,7 +1420,7 @@ Group 0 (#GExprs: 1):
 * During the Exploration, Implementation and Optimization phase, new Group Expression Alternatives will be inserted into the groups.
 
 ```bash
-7.Insert the resulting Expressions Back to the MEMO
+                              7.Insert the resulting Expressions Back to the MEMO
                               ┌───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
                               │                                                                                                                                                                                   │
                               │                                                                                                                                                                                   │
