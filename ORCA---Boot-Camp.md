@@ -1549,6 +1549,7 @@ Algebrized preprocessed query:
 └───────────────────────────────┘
 ```
 
+
 ### (6) Exploration
 
 * During exploration, all the equivalent `Logical Expression Tree` are explored / created. 
@@ -2599,4 +2600,21 @@ QUERY PLAN
  Optimizer: Pivotal Optimizer (GPORCA)
 ```
 
+### Lifecyle during Exploration, Implementation and Optimization Phases
 [[images/OptimizationImplemenationExploration.png]]
+1) Start with a group optimization job for the ROOT group.
+2) This first schedules a group implementation job and waits for it to finish.
+3) The group implementation job first starts a group exploration job and waits for that to finish.
+4) The group exploration job starts an expression exploration job for every logical expression in the group and suspends itself.
+5) Each expression exploration job first starts a group exploration job for its child groups.
+6) Once the group exploration of the children is done, the expression exploration job schedules all applicable exploration transforms for this expression.
+7) Once the expression exploration jobs for our first group are all done, the group exploration job checks whether any new expressions have been created, and schedules additional expression exploration jobs for them. This process goes on until no more new expressions are being generated. At that point, exploration is finished for all groups and expressions in Memo.
+8) With the exploration phase finished, we are back to the group implementation task for our root group. This can now proceed to scheduling expression implementation jobs for all the logical expressions in the group.
+9) Each expression implementation job first implements a group implementation job for its child groups.
+10) Once that is done, it schedules a transformation job for every applicable implementation xform. Once these xforms are done, the job is finished.
+11) When all the expression implementation jobs are finished, the group implementation job is finished.
+12) With the implementation phase finished, the group optimization job can now schedule an expression optimization job, each of which represents an optimization request, for every physical expression in the group. How many optimization requests (sets of child contexts) we try depends on the operator (CPhysical::UlOptRequests()).
+13) Each expression optimization job iterates once over its non-scalar children (first to last or last to first, depending on the operator), generating a context for the child group. It then schedules a group optimization task for that context and waits for its completion (this process gets short-cut if the context has already been optimized). Once this current child group optimization task is complete, it checks whether it makes sense to continue (e.g. whether we found a valid plan for the previous child and whether we already exceeded the cost limit). If needed, the job is finished early at this point. Otherwise, we continue with the next child.
+14) When we have optimized all the child groups, we add enforcers for required plan properties, if needed.
+15) With that finished, the group optimization job can now schedule additional expression optimization jobs for any enforcers added to the group during optimization.
+16) When no more new enforcers are being added to the group, the optimization phase is finished and we can extract the optimal plan.
