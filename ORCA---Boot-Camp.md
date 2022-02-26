@@ -1361,13 +1361,15 @@ Algebrized preprocessed query:
 ## Before we go to the next stages, let's understand some important concepts
 
 * In ORCA (which is based on Cascade framework), the optimization algorithm is broken into several parts which are called **"tasks"**
+  
   * All such task are collected in a task like structure that is realized as a LIFO
   * Scheduling a task is very similar to invoking a function, the task is popped and the method to execute it is invoked.
   * At any time during the optimization there is a stack of tasks waiting to be performed
   * Performing a task may result in more tasks being placed on the stack
   * The entire optimization process is then triggered by a task to optimize the top group of the initial search space, which in turns triggers optimization of smaller and smaller subgroups in the search space.
   * Optimizing a group means finding the best plan in the group (which is called as optimization goal) and therefore applies rules to all expressions.
-* **GROUP**
+* **GROUP (CGroup)**
+  
   * A set of logically-equivalent expressions corresponding to a specific node in the query plan tree
   * Each group represents the different sub-goals of a query plan
   * The top most group is called ROOT group
@@ -1381,24 +1383,25 @@ Algebrized preprocessed query:
     2: CLogicalInnerJoin [ 8 4 9 ]
     ```
   * **Design details for Group**
+    
     * CGroup provides APIs for iterating on contained expressions, and finding the optimal expressions under a given optimization context.
-    * In order to provide synchronized group access for multiple threads that modify the internal data structures of the same group, all data structure modification operations go through a proxy object that maintains a spin lock to provide isolation of conflicting operations. 
-    * CGroup maintains a container of relational properties that are delivered by all group expressions (e.g., schema).  Group’s relational properties are initialized when the first group expression is created and inserted to the group. 
-    * CGroup maintains a set of job queues to keep track of all active jobs with the same objective (e.g., exploring the group). The Scheduler component is responsible for scheduling the execution of jobs in the job queues during Memo population. The key idea is not to allow two jobs with the same objective to run concurrently. 
+    * In order to provide synchronized group access for multiple threads that modify the internal data structures of the same group, all data structure modification operations go through a proxy object that maintains a spin lock to provide isolation of conflicting operations.
+    * CGroup maintains a container of relational properties that are delivered by all group expressions (e.g., schema).  Group’s relational properties are initialized when the first group expression is created and inserted to the group.
+    * CGroup maintains a set of job queues to keep track of all active jobs with the same objective (e.g., exploring the group). The Scheduler component is responsible for scheduling the execution of jobs in the job queues during Memo population. The key idea is not to allow two jobs with the same objective to run concurrently.
     * CGroup has a state data member representing the current state of the group, which advances during optimization. The possible group states are Unexplored, Exploring, Explored, Implementing, Implemented, Optimizing and Optimized.
-
-* **GROUP EXPRESSION**
+* **GROUP EXPRESSION (CGroupExpression)**
+  
   * Each group expression is an operator having other groups as children.
   * Ex:
     ```bash
     0: CLogicalNAryJoin [ 4 8 9 ]
     ```
   * **Design detail of Group Expression**
-    * Each CGroupExpression maintains a back pointer to its containing group, and an array of child groups. 
-    * CGroupExpression maintains the Id of the transformation rule that was used to generate the expression. This is important to avoid applying incompatible transformation rules to a given group expression. 
+    * Each CGroupExpression maintains a back pointer to its containing group, and an array of child groups.
+    * CGroupExpression maintains the Id of the transformation rule that was used to generate the expression. This is important to avoid applying incompatible transformation rules to a given group expression.
     * CGroupExpression has a state data member representing the current state of the group expression, which advances during optimization. Similar to group states, the possible group expression states are Unexplored, Exploring, Explored, Implementing and Implemented.
-
-* **MEMO:**
+* **MEMO (CMemo)**
+  
   * Memo is a data structure that compactly encodes a search space representing the alternatives available to optimizer when optimizing a given query.
   * Memo maintains a set of groups
   * Each group contains a number of planning alternatives, represented as different group expressions, that all achieve the group’s goal.
@@ -1460,47 +1463,74 @@ Algebrized preprocessed query:
       * As mentioned previously, a group will contain all equivalent Group Expression Alternatives, thus at this stage all the Group currently have only 1 Group Expression.
       * During the Exploration, Implementation and Optimization phase, new Group Expression Alternatives will be inserted into the groups.
   * **Design Details for MEMO**
+    
     * CMemo component encapsulates the details of the optimizer’s plan lookup structure. It provides APIs to copy expressions in and out of the memo. It also maintains an internal hash table that is used for looking up existing group expressions.
-    * Memo maintains a pointer to the root group, which is set after engine initializes the Memo data structure. 
-    * The goal of the main optimization job is to optimize the root group. 
-    * Memo maintains a synchronized list of groups that can be created and inserted in parallel by multiple threads during Memo population. 
-    * Memo maintains a synchronized hashtable for looking up/inserting group expressions. 
+    * Memo maintains a pointer to the root group, which is set after engine initializes the Memo data structure.
+    * The goal of the main optimization job is to optimize the root group.
+    * Memo maintains a synchronized list of groups that can be created and inserted in parallel by multiple threads during Memo population.
+    * Memo maintains a synchronized hashtable for looking up/inserting group expressions.
     * Inserting a new group expression to the Memo is done by first looking up the given group expression in the hashtable. If it exists, insertion request fails since another thread has already inserted the same group expression. Otherwise, the Memo API returns the group that contains the given group expression. The returned group might be created on the fly during group expression insertion, or it could be a group that already exists in the Memo.
+* **Transform (CXform)**
+  
+  * A transform (transformation rule) transforms one expression into another, logically equivalent one.
+  * There are 2 types of xforms
+    * Exploration xform (CXformExploration) to transform a logical expression into another logical expression.
+    * Implementation xform (CXformImplementation) to transform a logical expression into a physical expression.
+* **Job (CJob)**
+  
+  * The process of optimizing a query is divided into jobs of various types.
+  * Each job may generate additional jobs and it may wait for those other jobs to complete.
+  * There are 7 basic job types:
+    1) CJobGroupExploration
+    2) CJobGroupImplementation
+    3) CJobGroupOptimization
+    4) CJobGroupExpressionExploration
+    5) CJobGroupExpressionImplementation
+    6) CJobGroupExpressionOptimization
+    7) CJobTransformation
+* **Job Scheduler (CScheduler)**
+  
+  * The job scheduler drives the execution of the jobs.
+  * The scheduler maintains has
+    * one currently executing job
+    * list of jobs that are ready to execute
+    * list of suspended jobs.
 
-### Overview: Exploration or Implementation Process (Have excluded the complexity of Scheduler, etc. to keep it simple)
+#### Overview: Exploration or Implementation Process (Have excluded the complexity of Scheduler, Jobs, etc. to keep it simple)
+
 ```bash
-┌───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-                              │    7.Insert the resulting Expressions Back to the MEMO                                                                                                                            │
-                              │                                                                                                                                                                                   │
-                              │                                                                                                                                                                                   │
-                              ▼                                                                                                                                                                                   │
-                                                                                                                                                                                                                  │
-┌───────────────────────────────┐                                                                                                                                                                                 │
-│MEMO                           │                                                                                                                                                                                 │
-│                               │                                                                                                                                                                                 │
-│                               │                                                                                                                                                                                 │
-│  ROOT                         │ 4.Extract the Group Expressions from the MEMO based on                                                                                                                          │
-│ ┌───────────────────────────┐ │    the Xform Pattern                                                                                                                                                            │
-│ │ Group N                   │ │ ◄─────────────────────────────────────────────────────────────────────┐                                                                                                         │
-│ │ Group Expression 1[x x]   │ │                                                                       │                                                                                                         │
-│ │                           ├─┼──────┐                                                                │                                                                                                         │
-│ └───────────────────────────┘ │      │                                                                │                                                                                                         │
-│     .                         │      │                                                                │                                                                                                         │
-│     .                         │      │                                                                │                                                                                                         │
-│     .                         │      │                                                                │                                                                   Possible Number of Outputs >= 0       │
-│ ┌───────────────────────────┐ │      │1. Get the Group Expression                                     │                                                                                                         │
-│ │ Group 2                   │ │      │                                                                │                                                                                                         │
-│ │ Group Expression 2[x x x] │ │      │                                                                │                                                                   ┌──────────────────────────────────┐  │
-│ └───────────────────────────┘ │      ▼                                                                │                                                               ┌──►│ Output Logical Expression Tree 1 ├──┤
-│                               │  ┌──────────────────────────────────┐      ┌──────────────────────────┴────────────────────────────┐   ┌───────────────┐              │   └──────────────────────────────────┘  │
-│ ┌───────────────────────────┐ │  │                                  │      │                                     Xform Pattern     │   │5.Constructed  │              │                                         │
-│ │ Group 1                   │ │  │  Group Expression 2 - Xform 1    ├─────►│  Group Expression [x x x]         CLogical<Identifier │   │   Logical     │     ┌────────┴───────────┐                             │
-│ │ Group Expression 3[x x x] │ │  │                                  │      │                                      +-CPatternLeaf   ├──►│   Expression  ├────►│   6.Apply Xform    │                             │
-│ │                           │ │  │  Group Expression 2 - Xform 2    │      │                                      +-CPatternLeaf   │   │               │     └────────┬───────────┘                             │
-│ └───────────────────────────┘ │  │                                  │      │3.Take the 1st GE - Xform combination +-CPatternTree   │   │               │              │                                         │
-│                               │  │  Group Expression 2 - Xform 3    │      │   and lookup the child GEs from MEMO                  │   │               │              │   ┌──────────────────────────────────┐  │
-└───────────────────────────────┘  │  (All Combination for GE  )      │      │    based on the Xform Pattern                         │   │               │              └──►│ Output Logical Expression Tree 2 ├──┘
-                                   └──────────────────────────────────┘      └──────────────┬────────────────────────────────────────┘   └───────────────┘                  └──────────────────────────────────┘
+┌────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+                              │    7.Insert the resulting Expressions Back to the MEMO                                                                                                                                       │
+                              │                                                                                                                                                                                              │
+                              │                                                                                                                                                                                              │
+                              ▼                                                                                                                                                                                              │
+                                                                                                                                                                                                                             │
+┌───────────────────────────────┐                                                                                                                                                                                            │
+│MEMO                           │                                                                                                                                                                                            │
+│                               │                                                                                                                                                                                            │
+│                               │                                                                                                                                                                                            │
+│  ROOT                         │ 4.Extract the Group Expressions from the MEMO based on                                                                                                                                     │
+│ ┌───────────────────────────┐ │    the Xform Pattern                                                                                                                                                                       │
+│ │ Group N                   │ │ ◄─────────────────────────────────────────────────────────────────────┐                                                                                                                    │
+│ │ Group Expression 1[x x]   │ │                                                                       │                                                                                                                    │
+│ │                           ├─┼──────┐                                                                │                                                                                                                    │
+│ └───────────────────────────┘ │      │                                                                │                                                                                                                    │
+│     .                         │      │                                                                │                                                                                                                    │
+│     .                         │      │                                                                │                                                                                                                    │
+│     .                         │      │                                                                │                                                                   Possible Number of Outputs >= 0                  │
+│ ┌───────────────────────────┐ │      │1. Get the Group Expression                                     │                                                                                                                    │
+│ │ Group 2                   │ │      │                                                                │                                                                                                                    │
+│ │ Group Expression 2[x x x] │ │      │                                                                │                                                                   ┌─────────────────────────────────────────────┐  │
+│ └───────────────────────────┘ │      ▼                                                                │                                                               ┌──►│ Output Logical / Physical Expression Tree 1 ├──┤
+│                               │  ┌──────────────────────────────────┐      ┌──────────────────────────┴────────────────────────────┐   ┌───────────────┐              │   └─────────────────────────────────────────────┘  │
+│ ┌───────────────────────────┐ │  │                                  │      │                            Xform Pattern              │   │5.Constructed  │              │                                                    │
+│ │ Group 1                   │ │  │  Group Expression 2 - Xform 1    ├─────►│  Group Expression [x x x]  C<Operator><Identifier>    │   │   Logical     │     ┌────────┴───────────┐                                        │
+│ │ Group Expression 3[x x x] │ │  │                                  │      │                                      +-CPatternLeaf   ├──►│     or        ├────►│   6.Apply Xform    │                                        │       
+│ │                           │ │  │  Group Expression 2 - Xform 2    │      │                                      +-CPatternLeaf   │   │   Physical    │     └────────┬───────────┘                                        │
+│ └───────────────────────────┘ │  │                                  │      │                                      +-CPatternTree   │   │   Expression  │              │                                                    │
+│                               │  │  Group Expression 2 - Xform 3    │      │3.Take the 1st GE - Xform combination and lookup the   │   │               │              │   ┌─────────────────────────────────────────────┐  │
+└───────────────────────────────┘  │  (All Combination for GE  )      │      │     child GEs from MEMO based on the Xform Pattern    │   │               │              └──►│ Output Logical / Physical Expression Tree 2 ├──┘
+                                   └──────────────────────────────────┘      └──────────────┬────────────────────────────────────────┘   └───────────────┘                  └─────────────────────────────────────────────┘
 ┌───────────────────────────────┐      ▲                             ▲                      │
 │ Xform PxfsCandidates for      │      │                             │                      │
 │ operator of Group Expression  │      │                             │                      │
@@ -1520,107 +1550,167 @@ Algebrized preprocessed query:
 
 ### (6) Exploration
 
-* Until now, all the stages were like a pipeline with 1 input and 1 output, and the output was passed to subsequent stages.
-
-```bash
-┌────────────────────────┐            ┌──────────────────────────┐           ┌──────────────────────────┐
-│                        │            │                          │           │                          │
-│    Input Query Tree    ├───────────►│    Transformation Rule   ├──────────►│    Output Query Tree     │
-│                        │            │                          │           │                          │
-└────────────────────────┘            └──────────────────────────┘           └──────────────────────────┘
-```
-
+* During exploration, all the equivalent `Logical Expression Tree` are explored / created. 
 * In **Exploration**, there could be n transformation rules (a.k.a. Xform) applied on the `Logical Expression Tree` to produce 0 or n `Logical Expression Tree` output
-* The input and output are both `Logical Expression Tree`. Refer to the flowchart below.
-* For the query in consideration, the **MEMO** will be like below after **EXPLORATION**
+* For the query in consideration, in order to view the **MEMO** you may do the following
+    ```sql
+    set optimizer_print_memo_after_exploration=on;
+    set client_min_messages=log;
+    SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';
+    ```
+    The **MEMO** will be like below after **EXPLORATION**
+    <details>
+    <summary><b>Click to expand! MEMO after EXPLORATION</b></summary>
 
-<details>
-<summary><b>Click to expand! MEMO after EXPLORATION</b></summary>
+    ```js
+    ROOT
+    Group 10 (#GExprs: 3):
+      0: CLogicalNAryJoin [ 4 8 9 ]
+      1: CLogicalInnerJoin [ 4 8 9 ]
+      2: CLogicalInnerJoin [ 8 4 9 ]
 
-```js
-ROOT
-Group 10 (#GExprs: 3):
-  0: CLogicalNAryJoin [ 4 8 9 ]
-  1: CLogicalInnerJoin [ 4 8 9 ]
-  2: CLogicalInnerJoin [ 8 4 9 ]
+    Group 9 ():
+      0: CScalarCmp (=) [ 1 6 ]
 
-Group 9 ():
-  0: CScalarCmp (=) [ 1 6 ]
+    Group 8 (#GExprs: 1):
+      0: CLogicalSelect [ 5 7 ]
 
-Group 8 (#GExprs: 1):
-  0: CLogicalSelect [ 5 7 ]
+    Group 7 ():
+      0: CScalarCmp (=) [ 6 2 ]
 
-Group 7 ():
-  0: CScalarCmp (=) [ 6 2 ]
-
-Group 6 ():
+    Group 6 ():
   0: CScalarIdent "empname" (9) [ ]
 
-Group 5 (#GExprs: 1):
-  0: CLogicalGet "bar" ("bar"), Columns: ["empname" (9), "emplocation" (10), "ctid" (11), "xmin" (12), "cmin" (13), "xmax" (14), "cmax" (15), "tableoid" (16), "gp_segment_id" (17)] Key sets: {[2,8]} [ ]
+    Group 5 (#GExprs: 1):
+      0: CLogicalGet "bar" ("bar"), Columns: ["empname" (9), "emplocation" (10), "ctid" (11), "xmin" (12), "cmin" (13), "xmax" (14), "cmax" (15), "tableoid" (16), "gp_segment_id" (17)] Key sets: {[2,8]} [ ]
 
-Group 4 (#GExprs: 1):
-  0: CLogicalSelect [ 0 3 ]
+    Group 4 (#GExprs: 1):
+      0: CLogicalSelect [ 0 3 ]
 
-Group 3 ():
-  0: CScalarCmp (=) [ 1 2 ]
+    Group 3 ():
+      0: CScalarCmp (=) [ 1 2 ]
 
-Group 2 ():
-  0: CScalarConst (3894216960.000) [ ]
+    Group 2 ():
+      0: CScalarConst (3894216960.000) [ ]
 
-Group 1 ():
-  0: CScalarIdent "empname" (0) [ ]
+    Group 1 ():
+      0: CScalarIdent "empname" (0) [ ]
 
-Group 0 (#GExprs: 1):
-  0: CLogicalGet "foo" ("foo"), Columns: ["empname" (0), "empid" (1), "ctid" (2), "xmin" (3), "cmin" (4), "xmax" (5), "cmax" (6), "tableoid" (7), "gp_segment_id" (8)] Key sets: {[2,8]} [ ]
-```
+    Group 0 (#GExprs: 1):
+      0: CLogicalGet "foo" ("foo"), Columns: ["empname" (0), "empid" (1), "ctid" (2), "xmin" (3), "cmin" (4), "xmax" (5), "cmax" (6), "tableoid" (7), "gp_segment_id" (8)] Key sets: {[2,8]} [ ]
+    ```
 
-</details>
+    </details>
 
-* In the **MEMO** above, in the ROOT group there are 2 Group Expressions inserted
+    * In the **MEMO** above, in the ROOT group there are 2 Group Expressions inserted during Exploration.
   
-  * CLogicalInnerJoin [ **4 8** 9 ]
-  * CLogicalInnerJoin [ **8 4** 9 ]
+      * CLogicalInnerJoin [ **4 8** 9 ]
+      * CLogicalInnerJoin [ **8 4** 9 ]
   
-  Note: The difference in the Group Expression is the order of the 0th and 1st child
-* All the group expression in the ROOT group represent the same query tree, but achieve it differently
-* During exploration, there will be several alternatives created, one of the alternative created as `CLogicalInnerJoin [ 4 8 9 ]` represents the below tree
+      Note: The difference in the Group Expression is the order of the 0th and 1st child
+    * The alternative created as `CLogicalInnerJoin [ 4 8 9 ]` represents the below `Logical Operator` tree.
 
-```js
-+--CLogicalInnerJoin
-   |--CLogicalSelect
-   |  |--CLogicalGet "foo" ("foo"), Columns: ["empname" (0), "empid" (1), "ctid" (2), "xmin" (3), "cmin" (4), "xmax" (5), "cmax" (6), "tableoid" (7), "gp_segment_id" (8)] Key sets: {[2,8]}   rows:1   width:42  rebinds:1   origin: [Grp:0, GrpExpr:0]
-   |  +--CScalarCmp (=)   origin: [Grp:3, GrpExpr:0]
-   |     |--CScalarIdent "empname" (0)   origin: [Grp:1, GrpExpr:0]
-   |     +--CScalarConst (3894216960.000)   origin: [Grp:2, GrpExpr:0]
-   |--CLogicalSelect
-   |  |--CLogicalGet "bar" ("bar"), Columns: ["empname" (9), "emplocation" (10), "ctid" (11), "xmin" (12), "cmin" (13), "xmax" (14), "cmax" (15), "tableoid" (16), "gp_segment_id" (17)] Key sets: {[2,8]}   rows:1   width:46  rebinds:1   origin: [Grp:5, GrpExpr:0]
-   |  +--CScalarCmp (=)   origin: [Grp:7, GrpExpr:0]
-   |     |--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
-   |     +--CScalarConst (3894216960.000)   origin: [Grp:2, GrpExpr:0]
-   +--CScalarCmp (=)
-      |--CScalarIdent "empname" (0)   origin: [Grp:1, GrpExpr:0]
-      +--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
-```
+    ```js
+    +--CLogicalInnerJoin
+       |--CLogicalSelect
+       |  |--CLogicalGet "foo" ("foo"), Columns: ["empname" (0), "empid" (1), "ctid" (2), "xmin" (3), "cmin" (4), "xmax" (5), "cmax" (6), "tableoid" (7), "gp_segment_id" (8)] Key sets: {[2,8]}   rows:1   width:42  rebinds:1   origin: [Grp:0, GrpExpr:0]
+       |  +--CScalarCmp (=)   origin: [Grp:3, GrpExpr:0]
+       |     |--CScalarIdent "empname" (0)   origin: [Grp:1, GrpExpr:0]
+       |     +--CScalarConst (3894216960.000)   origin: [Grp:2, GrpExpr:0]
+       |--CLogicalSelect
+       |  |--CLogicalGet "bar" ("bar"), Columns: ["empname" (9), "emplocation" (10), "ctid" (11), "xmin" (12), "cmin" (13), "xmax" (14), "cmax" (15), "tableoid" (16), "gp_segment_id" (17)] Key sets: {[2,8]}   rows:1   width:46  rebinds:1   origin: [Grp:5, GrpExpr:0]
+       |  +--CScalarCmp (=)   origin: [Grp:7, GrpExpr:0]
+       |     |--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
+       |     +--CScalarConst (3894216960.000)   origin: [Grp:2, GrpExpr:0]
+       +--CScalarCmp (=)
+          |--CScalarIdent "empname" (0)   origin: [Grp:1, GrpExpr:0]
+          +--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
+    ```
 
 ### (7) Implementation
+* During Implementation, `Physical Expression Tree` are created from `Logical Expression Tree`
+* In **Implementation**, there could be n transformation rules (a.k.a. Xform) applied on the `Logical Expression Tree` to produce 0 or n `Physical Expression Tree` output
+* For the query in consideration, in order to view the **MEMO** you may do the following
+    ```sql
+    set optimizer_print_memo_after_implementation=on;
+    set client_min_messages=log;
+    SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';
+    ```
+    The **MEMO** will be like below after **IMPLEMENTATION**
+    <details>
+    <summary><b>Click to expand! MEMO after EXPLORATION</b></summary>
 
-```js
-+--CPhysicalInnerHashJoin   cost:-0.500000
-   |--CPhysicalFilter   rows:1   width:46  rebinds:1   cost:431.000044   origin: [Grp:8, GrpExpr:1]
-   |  |--CPhysicalTableScan "bar" ("bar")   rows:1   width:46  rebinds:1   cost:431.000013   origin: [Grp:5, GrpExpr:1]
-   |  +--CScalarCmp (=)   origin: [Grp:7, GrpExpr:0]
-   |     |--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
-   |     +--CScalarConst (3894216960.000)   origin: [Grp:2, GrpExpr:0]
-   |--CPhysicalFilter   rows:1   width:42  rebinds:1   cost:431.000078   origin: [Grp:4, GrpExpr:1]
-   |  |--CPhysicalTableScan "foo" ("foo")   rows:1   width:42  rebinds:1   cost:431.000023   origin: [Grp:0, GrpExpr:1]
-   |  +--CScalarCmp (=)   origin: [Grp:3, GrpExpr:0]
-   |     |--CScalarIdent "empname" (0)   origin: [Grp:1, GrpExpr:0]
-   |     +--CScalarConst (3894216960.000)   origin: [Grp:2, GrpExpr:0]
-   +--CScalarCmp (=)   origin: [Grp:9, GrpExpr:0]
-      |--CScalarIdent "empname" (0)   origin: [Grp:1, GrpExpr:0]
-      +--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
-```
+    ```js
+    2022-02-26 00:13:13:382561 PST,THD000,TRACE,"MEMO after implementation (stage 0)
+    ",
+    2022-02-26 00:13:13:383369 PST,THD000,TRACE,"
+    ROOT
+    Group 10 (#GExprs: 5):
+    0: CLogicalNAryJoin [ 4 8 9 ]
+    1: CLogicalInnerJoin [ 4 8 9 ]
+    2: CLogicalInnerJoin [ 8 4 9 ]
+    3: CPhysicalInnerHashJoin (High) [ 8 4 9 ]
+    4: CPhysicalInnerHashJoin (High) [ 4 8 9 ]
+
+    Group 9 ():
+    0: CScalarCmp (=) [ 1 6 ]
+
+    Group 8 (#GExprs: 2):
+    0: CLogicalSelect [ 5 7 ]
+    1: CPhysicalFilter [ 5 7 ]
+
+    Group 7 ():
+    0: CScalarCmp (=) [ 6 2 ]
+
+    Group 6 ():
+    0: CScalarIdent "empname" (9) [ ]
+
+    Group 5 (#GExprs: 2):
+    0: CLogicalGet "bar" ("bar"), Columns: ["empname" (9), "emplocation" (10), "ctid" (11), "xmin" (12), "cmin" (13), "xmax" (14), "cmax" (15), "tableoid" (16), "gp_segment_id" (17)] Key sets: {[2,8]} [ ]
+    1: CPhysicalTableScan "bar" ("bar") [ ]
+
+    Group 4 (#GExprs: 2):
+    0: CLogicalSelect [ 0 3 ]
+    1: CPhysicalFilter [ 0 3 ]
+
+    Group 3 ():
+    0: CScalarCmp (=) [ 1 2 ]
+
+    Group 2 ():
+    0: CScalarConst (3894216960.000) [ ]
+
+    Group 1 ():
+    0: CScalarIdent "empname" (0) [ ]
+
+    Group 0 (#GExprs: 2):
+    0: CLogicalGet "foo" ("foo"), Columns: ["empname" (0), "empid" (1), "ctid" (2), "xmin" (3), "cmin" (4), "xmax" (5), "cmax" (6), "tableoid" (7), "gp_segment_id" (8)] Key sets: {[2,8]} [ ]
+    1: CPhysicalTableScan "foo" ("foo") [ ]
+    ",
+    ```
+
+    * In the **MEMO** above, in the ROOT group there are 2 Group Expressions inserted during Exploration.
+
+      * CPhysicalInnerHashJoin (High) [ **8 4** 9 ]
+      * CPhysicalInnerHashJoin (High) [ **4 8** 9 ]
+
+      Note: The difference in the Group Expression is the order of the 0th and 1st child
+    * The alternative created as `CLogicalInnerJoin [ 8 4 9 ]` represents the below `Physical Operator` tree.
+    ```js
+    +--CPhysicalInnerHashJoin   cost:-0.500000
+       |--CPhysicalFilter   rows:1   width:46  rebinds:1   cost:431.000044   origin: [Grp:8, GrpExpr:1]
+       |  |--CPhysicalTableScan "bar" ("bar")   rows:1   width:46  rebinds:1   cost:431.000013   origin: [Grp:5, GrpExpr:1]
+       |  +--CScalarCmp (=)   origin: [Grp:7, GrpExpr:0]
+       |     |--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
+       |     +--CScalarConst (3894216960.000)   origin: [Grp:2, GrpExpr:0]
+       |--CPhysicalFilter   rows:1   width:42  rebinds:1   cost:431.000078   origin: [Grp:4, GrpExpr:1]
+       |  |--CPhysicalTableScan "foo" ("foo")   rows:1   width:42  rebinds:1   cost:431.000023   origin: [Grp:0, GrpExpr:1]
+       |  +--CScalarCmp (=)   origin: [Grp:3, GrpExpr:0]
+       |     |--CScalarIdent "empname" (0)   origin: [Grp:1, GrpExpr:0]
+       |     +--CScalarConst (3894216960.000)   origin: [Grp:2, GrpExpr:0]
+       +--CScalarCmp (=)   origin: [Grp:9, GrpExpr:0]
+          |--CScalarIdent "empname" (0)   origin: [Grp:1, GrpExpr:0]
+          +--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
+    ```
 
 ### (8) Optimization
 
