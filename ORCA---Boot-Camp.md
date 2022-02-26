@@ -1639,7 +1639,7 @@ Algebrized preprocessed query:
     ```
     The **MEMO** will be like below after **IMPLEMENTATION**
     <details>
-    <summary><b>Click to expand! MEMO after EXPLORATION</b></summary>
+    <summary><b>Click to expand! MEMO after IMPLEMENTATION</b></summary>
 
     ```js
     2022-02-26 00:13:13:382561 PST,THD000,TRACE,"MEMO after implementation (stage 0)
