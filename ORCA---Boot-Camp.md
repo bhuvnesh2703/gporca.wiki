@@ -1473,6 +1473,7 @@ Algebrized preprocessed query:
   * There are 2 types of xforms
     * Exploration xform (CXformExploration) to transform a logical expression into another logical expression.
     * Implementation xform (CXformImplementation) to transform a logical expression into a physical expression.
+    * CXformExploration and CXformImplementation are base classes.
 * **Job (CJob)**
   
   * The process of optimizing a query is divided into jobs of various types.
@@ -1496,48 +1497,48 @@ Algebrized preprocessed query:
 ## Overview: Exploration and Implementation Phase (Have excluded the complexity of Scheduler, Jobs, etc. to keep it simple)
 
 * Except the types of operator generated during Exploration (Logical => Logical) and Implementation (Logical => Physical) Phase, the process is similar
-* There are no Transform / CXform for Optimization Phase, so have excluded it from the below diagram
-* Will talk about Optimization phase a little later.
+* There are no Transform / CXform for Optimization Phase, so have excluded it from the below diagram. Will talk about Optimization phase a little later.
 * 10000 Feet High Level Exploration and Implementation Process depicted below is as follows:
   
-  1) Get the Group Expression and the CXform Applicable for it
-  2) Xform `Pattern` directs the Expected Child Group Expression to be extracted from the MEMO for that transform (CXform). Example below:
-  
-       ```text
-       exploration xform pattern code snippet:
-       CXformExpandNAryJoinDPv2::CXformExpandNAryJoinDPv2(CMemoryPool *mp)
-        : CXformExploration(
-        	  // pattern
-        	  GPOS_NEW(mp) CExpression(mp, GPOS_NEW(mp) CLogicalNAryJoin(mp),
-        		         GPOS_NEW(mp) CExpression(mp, GPOS_NEW(mp) CPatternMultiLeaf(mp)),
-                         GPOS_NEW(mp) CExpression(mp, GPOS_NEW(mp) CPatternTree(mp))))
-       {}
-       Above exploration pattern represents the below tree shape
-       +-CLogicalNAryJoin
-         |--CPatternMultiLeaf
-         +--CPatternTree
-  
-       implementation xform pattern code snippet:
-       CXformImplementUnionAll::CXformImplementUnionAll(CMemoryPool *mp)
-       :  // pattern
-       CXformImplementation(GPOS_NEW(mp) CExpression(
-    	         mp, GPOS_NEW(mp) CLogicalUnionAll(mp),
-    	                         GPOS_NEW(mp) CExpression(mp, GPOS_NEW(mp) CPatternMultiLeaf(mp))))
-       {}
-       Above implementation pattern represents the below tree shape
-       +--CLogicalUnionAll
-          +--CPatternMultiLeaf
-       ```
-  
-  3) Construct the expression tree by pulling out Group Expression from the MEMO matching the pattern.
+  1) Get the Group Expression to optimize
+  2) Get the CXform Applicable for it
+  3) Xform `Pattern` directs the Expected Child Group Expression to be extracted from the MEMO for that transform (CXform). Example below:
+     
+     ```text
+     exploration xform pattern code snippet:
+     CXformExpandNAryJoinDPv2::CXformExpandNAryJoinDPv2(CMemoryPool *mp)
+      : CXformExploration(
+            // pattern
+            GPOS_NEW(mp) CExpression(mp, GPOS_NEW(mp) CLogicalNAryJoin(mp),
+                       GPOS_NEW(mp) CExpression(mp, GPOS_NEW(mp) CPatternMultiLeaf(mp)),
+                       GPOS_NEW(mp) CExpression(mp, GPOS_NEW(mp) CPatternTree(mp))))
+     {}
+     Above exploration pattern represents the below tree shape
+     +-CLogicalNAryJoin
+       |--CPatternMultiLeaf
+       +--CPatternTree
+     
+     implementation xform pattern code snippet:
+     CXformImplementUnionAll::CXformImplementUnionAll(CMemoryPool *mp)
+     :  // pattern
+     CXformImplementation(GPOS_NEW(mp) CExpression(
+               mp, GPOS_NEW(mp) CLogicalUnionAll(mp),
+                               GPOS_NEW(mp) CExpression(mp, GPOS_NEW(mp) CPatternMultiLeaf(mp))))
+     {}
+     Above implementation pattern represents the below tree shape
+     +--CLogicalUnionAll
+        +--CPatternMultiLeaf
+     ```
+  4) Construct the expression tree by pulling out Group Expression from the MEMO matching the pattern.
+     
      1) If there is no match, that's fine, it just means that the transform is not applicable in this case
-  4) Apply the `::Transform` method of the xform to produce the resulting expressions
-  5) Insert the resulting expression back to the MEMO
-  6) Newly inserted expressions will be eligible to be pulled if they have `PxfsCandidates` to be applied, and will go through Step 1 -> 6
+  5) Apply the `::Transform` method of the xform to produce the resulting expressions
+  6) Insert the resulting expression back to the MEMO
+  7) Newly inserted expressions will be eligible to be pulled if they have `PxfsCandidates` to be applied, and will go through Step 1 -> 6
 
 ```text
-                              ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-                              │    7.Insert the resulting Expressions Back to the MEMO                                                                                                                                       │
+┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+                              │    6.Insert the resulting Expressions Back to the MEMO                                                                                                                                       │
                               │                                                                                                                                                                                              │
                               │                                                                                                                                                                                              │
                               ▼                                                                                                                                                                                              │
@@ -1560,9 +1561,9 @@ Algebrized preprocessed query:
 │ │ Group Expression 2[x x x] │ │      │                                                                │                                                                   ┌─────────────────────────────────────────────┐  │
 │ └───────────────────────────┘ │      ▼                                                                │                                                               ┌──►│ Output Logical / Physical Expression Tree 1 ├──┤
 │                               │  ┌──────────────────────────────────┐      ┌──────────────────────────┴────────────────────────────┐   ┌───────────────┐              │   └─────────────────────────────────────────────┘  │
-│ ┌───────────────────────────┐ │  │                                  │      │                            Xform Pattern              │   │5.Constructed  │              │                                                    │
+│ ┌───────────────────────────┐ │  │                                  │      │                            Xform Pattern              │   │4.Constructed  │              │                                                    │
 │ │ Group 1                   │ │  │  Group Expression 2 - Xform 1    ├─────►│  Group Expression [x x x]  C<Operator><Identifier>    │   │   Logical     │     ┌────────┴───────────┐                                        │
-│ │ Group Expression 3[x x x] │ │  │                                  │      │                                      +-CPatternLeaf   ├──►│     or        ├────►│   6.Apply Xform    │                                        │       
+│ │ Group Expression 3[x x x] │ │  │                                  │      │                                      +-CPatternLeaf   ├──►│     or        ├────►│   5.Apply Xform    │                                        │       
 │ │                           │ │  │  Group Expression 2 - Xform 2    │      │                                      +-CPatternLeaf   │   │   Physical    │     └────────┬───────────┘                                        │
 │ └───────────────────────────┘ │  │                                  │      │                                      +-CPatternTree   │   │   Expression  │              │                                                    │
 │                               │  │  Group Expression 2 - Xform 3    │      │3.Take the 1st GE - Xform combination and lookup the   │   │               │              │   ┌─────────────────────────────────────────────┐  │
@@ -1574,7 +1575,7 @@ Algebrized preprocessed query:
 │                               │      │2. Get Exploration           │                      │
 │  Exploration:                 │      │          or                 │                      │
 │   Xform 1                     │      │   Implementation            └──────────────────────┘
-│   Xform 2                     │      │         Xform                   8. Take the next combination
+│   Xform 2                     │      │         Xform                   7. Take the next combination
 │   Xform 3                     │      │    for the Group
 │                               │      │     Expression
 │  Implementation:              │ ◄────┘
@@ -1666,6 +1667,26 @@ Algebrized preprocessed query:
         |--CScalarIdent "empname" (0)   origin: [Grp:1, GrpExpr:0]
         +--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
   ```
+* For each operator, applicable Xform are defined in the `PxfsCandidates` method like below.
+  
+  ```c++
+  CXformSet *
+  CLogicalNAryJoin::PxfsCandidates(CMemoryPool *mp) const
+  {
+  CXformSet *xform_set = GPOS_NEW(mp) CXformSet(mp);
+  (void) xform_set->ExchangeSet(CXform::ExfSubqNAryJoin2Apply);
+  (void) xform_set->ExchangeSet(CXform::ExfExpandNAryJoin);
+  (void) xform_set->ExchangeSet(CXform::ExfExpandNAryJoinMinCard);
+  (void) xform_set->ExchangeSet(CXform::ExfExpandNAryJoinDP);
+  (void) xform_set->ExchangeSet(CXform::ExfExpandNAryJoinGreedy);
+  (void) xform_set->ExchangeSet(CXform::ExfExpandNAryJoinDPv2);
+  
+  return xform_set;
+  }
+  ```
+  
+  * `ExfSubqNAryJoin2Apply`, `ExfExpandNAryJoin`, etc. are the identifiers for the CXform which must be applied to `CLogicalNAryJoin`
+  * PxfsCandidates can have both Exploration and Implementation Operators.
 
 ## (7) Implementation
 
@@ -1758,8 +1779,46 @@ Algebrized preprocessed query:
         |--CScalarIdent "empname" (0)   origin: [Grp:1, GrpExpr:0]
         +--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
   ```
+* As mentioned earlier, Implementation Xforms are assigned in the `PxfsCandidates` method for the Logical Operators.
+  
+  ```c++
+  CXformSet *
+  CLogicalInnerJoin::PxfsCandidates(CMemoryPool *mp) const
+  {
+  	CXformSet *xform_set = GPOS_NEW(mp) CXformSet(mp);
+  
+  	(void) xform_set->ExchangeSet(CXform::ExfImplementInnerJoin);
+  	(void) xform_set->ExchangeSet(CXform::ExfSubqJoin2Apply);  
+  	(void) xform_set->ExchangeSet(CXform::ExfInnerJoin2PartialDynamicIndexGetApply);
+  	(void) xform_set->ExchangeSet(CXform::ExfInnerJoinWithInnerSelect2PartialDynamicIndexGetApply);
+  	(void) xform_set->ExchangeSet(CXform::ExfJoin2BitmapIndexGetApply);
+  	(void) xform_set->ExchangeSet(CXform::ExfJoin2IndexGetApply);
+  
+  	(void) xform_set->ExchangeSet(CXform::ExfJoinCommutativity);
+  	(void) xform_set->ExchangeSet(CXform::ExfJoinAssociativity);
+  	(void) xform_set->ExchangeSet(CXform::ExfInnerJoinSemiJoinSwap);
+  	(void) xform_set->ExchangeSet(CXform::ExfInnerJoinAntiSemiJoinSwap);
+  	(void) xform_set->ExchangeSet(CXform::ExfInnerJoinAntiSemiJoinNotInSwap);
+  
+  	return xform_set;
+  }
+  ```
 
 ## (8) Optimization
+
+* Optimization phase refers to the enforcement of the below Properties using Physical Operators
+  
+  |S.No | Property | Enforcer |
+|:---|:--- | :--- |
+|1. |  Distribution | Motion |
+|2. |  Order | Sort |
+|3. |  Rewindability and Motion Hazards | Spool |
+|4. |  Partition Propagation | Partition Selector |
+|5. |  CTEs | None |
+|6. |  Output Columns | None |
+  
+  
+
 
 ```js
 +--CPhysicalMotionGather(master)   rows:1   width:88  rebinds:1   cost:862.000884   origin: [Grp:10, GrpExpr:5]
