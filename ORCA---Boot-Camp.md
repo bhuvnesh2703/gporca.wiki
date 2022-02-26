@@ -1447,12 +1447,12 @@ Algebrized preprocessed query:
         * Traversing from **ROOT** group and using the child group number you could traverse the whole query tree.
       * As mentioned previously, a group will contain all equivalent Group Expression Alternatives, thus at this stage all the Group currently have only 1 Group Expression.
       * During the Exploration, Implementation and Optimization phase, new Group Expression Alternatives will be inserted into the groups.
-    * **Design Details for MEMO**
-      * Memo maintains a pointer to the root group, which is set after engine initializes the Memo data structure. 
-      * The goal of the main optimization job is to optimize the root group. 
-      * Memo maintains a synchronized list of groups that can be created and inserted in parallel by multiple threads during Memo population. 
-      * Memo maintains a synchronized hashtable for looking up/inserting group expressions. 
-      * Inserting a new group expression to the Memo is done by first looking up the given group expression in the hashtable. If it exists, insertion request fails since another thread has already inserted the same group expression. Otherwise, the Memo API returns the group that contains the given group expression. The returned group might be created on the fly during group expression insertion, or it could be a group that already exists in the Memo.
+  * **Design Details for MEMO**
+    * Memo maintains a pointer to the root group, which is set after engine initializes the Memo data structure. 
+    * The goal of the main optimization job is to optimize the root group. 
+    * Memo maintains a synchronized list of groups that can be created and inserted in parallel by multiple threads during Memo population. 
+    * Memo maintains a synchronized hashtable for looking up/inserting group expressions. 
+    * Inserting a new group expression to the Memo is done by first looking up the given group expression in the hashtable. If it exists, insertion request fails since another thread has already inserted the same group expression. Otherwise, the Memo API returns the group that contains the given group expression. The returned group might be created on the fly during group expression insertion, or it could be a group that already exists in the Memo.
 
 
 ```bash
