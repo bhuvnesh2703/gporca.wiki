@@ -1419,6 +1419,57 @@ Group 0 (#GExprs: 1):
 * A group will contain all equivalent Group Expression Alternatives.
 * During the Exploration, Implementation and Optimization phase, new Group Expression Alternatives will be inserted into the groups.
 
+```bash
+7.Insert the resulting Expressions Back to the MEMO
+                              ┌───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+                              │                                                                                                                                                                                   │
+                              │                                                                                                                                                                                   │
+                              │                                                                                                                                                                                   │
+                              ▼                                                                                                                                                                                   │
+                                                                                                                                                                                                                  │
+┌───────────────────────────────┐                                                                                                                                                                                 │
+│MEMO                           │                                                                                                                                                                                 │
+│                               │                                                                                                                                                                                 │
+│                               │                                                                                                                                                                                 │
+│  ROOT                         │ 4.Extract the Group Expressions from the MEMO based on                                                                                                                          │
+│ ┌───────────────────────────┐ │    the Xform Pattern                                                                                                                                                            │
+│ │ Group N                   │ │ ◄─────────────────────────────────────────────────────────────────────┐                                                                                                         │
+│ │ Group Expression 1[x x]   │ │                                                                       │                                                                                                         │
+│ │                           ├─┼──────┐                                                                │                                                                                                         │
+│ └───────────────────────────┘ │      │                                                                │                                                                                                         │
+│     .                         │      │                                                                │                                                                                                         │
+│     .                         │      │                                                                │                                                                                                         │
+│     .                         │      │                                                                │                                                                   Possible Number of Outputs >= 0       │
+│ ┌───────────────────────────┐ │      │1. Get the Group Expression                                     │                                                                                                         │
+│ │ Group 2                   │ │      │                                                                │                                                                                                         │
+│ │ Group Expression 2[x x x] │ │      │                                                                │                                                                   ┌──────────────────────────────────┐  │
+│ └───────────────────────────┘ │      ▼                                                                │                                                               ┌──►│ Output Logical Expression Tree 1 ├──┤
+│                               │  ┌──────────────────────────────────┐      ┌──────────────────────────┴────────────────────────────┐   ┌───────────────┐              │   └──────────────────────────────────┘  │
+│ ┌───────────────────────────┐ │  │                                  │      │                                     Xform Pattern     │   │5.Constructed  │              │                                         │
+│ │ Group 1                   │ │  │  Group Expression 2 - Xform 1    ├─────►│  Group Expression [x x x]         CLogical<Identifier │   │   Logical     │     ┌────────┴───────────┐                             │
+│ │ Group Expression 3[x x x] │ │  │                                  │      │                                      +-CPatternLeaf   ├──►│   Expression  ├────►│   6.Apply Xform    │                             │
+│ │                           │ │  │  Group Expression 2 - Xform 2    │      │                                      +-CPatternLeaf   │   │               │     └────────┬───────────┘                             │
+│ └───────────────────────────┘ │  │                                  │      │3.Take the 1st GE - Xform combination +-CPatternTree   │   │               │              │                                         │
+│                               │  │  Group Expression 2 - Xform 3    │      │   and lookup the child GEs from MEMO                  │   │               │              │   ┌──────────────────────────────────┐  │
+└───────────────────────────────┘  │  (All Combination for GE  )      │      │    based on the Xform Pattern                         │   │               │              └──►│ Output Logical Expression Tree 2 ├──┘
+                                   └──────────────────────────────────┘      └──────────────┬────────────────────────────────────────┘   └───────────────┘                  └──────────────────────────────────┘
+┌───────────────────────────────┐      ▲                             ▲                      │
+│ Xform PxfsCandidates for      │      │                             │                      │
+│ operator of Group Expression  │      │                             │                      │
+│                               │      │2. Get Exploration           │                      │
+│  Exploration:                 │      │          or                 │                      │
+│   Xform 1                     │      │   Implementation            └──────────────────────┘
+│   Xform 2                     │      │         Xform                   8. Take the next combination
+│   Xform 3                     │      │    for the Group
+│                               │      │     Expression
+│  Implementation:              │ ◄────┘
+│   Xform 4                     │
+│   Xform 5                     │
+│   Xform n                     │
+│                               │
+└───────────────────────────────┘
+```
+
 ### (6) Exploration
 
 * Until now, all the stages were like a pipeline with 1 input and 1 output, and the output was passed to subsequent stages.
