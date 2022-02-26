@@ -1372,11 +1372,9 @@ Algebrized preprocessed query:
   
   * A set of logically-equivalent expressions corresponding to a specific node in the query plan tree
   * Each group represents the different sub-goals of a query plan
-  * The top most group is called ROOT group
   * Ex:
     
     ```bash
-    ROOT
     Group 10 (#GExprs: 3):
     0: CLogicalNAryJoin [ 4 8 9 ] 
     1: CLogicalInnerJoin [ 4 8 9 ]
@@ -1404,14 +1402,13 @@ Algebrized preprocessed query:
   
   * Memo is a data structure that compactly encodes a search space representing the alternatives available to optimizer when optimizing a given query.
   * Memo maintains a set of groups
-  * Each group contains a number of planning alternatives, represented as different group expressions, that all achieve the group’s goal.
   * Each group expression is an operator having other groups as children.
   * Such recursive structure of the Memo allows implicit encoding of many possible operator trees, which provides a highly compact encoding of the optimization space.
-  * Populating the memo starts by copying-in an initial query plan, where every plan operator is mapped to one group.
-  * A specific group, corresponding to plan’s root, is designated as the root group.
+  * Populating the memo starts by copying-in an algebrized preprocessed query, where every plan operator is mapped to one group.
+  * A specific group, corresponding to plan’s root, is designated as the ROOT group.
   * The different alternatives of implementing the given query are then derived by applying transformation rules that can either produce equivalent expressions (e.g., Join (A,B) and Join (B,A)), or  physical implementations of existing expressions (e.g., Join(A,B) => Hash Join (A,B)).
   * The results of applying transformation rules are copied-in to the memo, which may result in creating new groups and/or adding new expressions to existing groups.
-  * When all desired transformation rules are applied, the cheapest execution plan is copied-out of the memo by picking the implementation alternatives that achieve lowest cost.
+  * When all desired transformation rules are applied, the best execution plan is copied-out of the memo by picking the implementation alternative that provides lowest cost.
   * _For the preprocessed query in Step 5, the **MEMO** looks like the one shown below after it's initialized with the Algebrized Preprocessed Query._
     
     <details>
@@ -1492,15 +1489,54 @@ Algebrized preprocessed query:
   
   * The job scheduler drives the execution of the jobs.
   * The scheduler maintains has
-    * one currently executing job
-    * list of jobs that are ready to execute
-    * list of suspended jobs.
+    1) one currently executing job
+    2) list of jobs that are ready to execute
+    3) list of suspended jobs.
 
-#### Overview: Exploration or Implementation Process (Have excluded the complexity of Scheduler, Jobs, etc. to keep it simple)
+#### Overview: Exploration and Implementation Phase (Have excluded the complexity of Scheduler, Jobs, etc. to keep it simple)
+
+* Except the types of operator generated during Exploration (Logical => Logical) and Implementation (Logical => Physical) Phase, the process is similar
+* There are no Transform / CXform for Optimization Phase, so have excluded it from the below diagram
+* Will talk about Optimization phase a little later.
+* 10000 Feet High Level Exploration and Implementation Process depicted below is as follows:
+  
+  1) Get the Group Expression and the CXform Applicable for it
+  2) Xform `Pattern` directs the Expected Child Group Expression to be extracted from the MEMO for that transform (CXform). Example below:
+  
+       ```text
+       exploration xform pattern code snippet:
+       CXformExpandNAryJoinDPv2::CXformExpandNAryJoinDPv2(CMemoryPool *mp)
+        : CXformExploration(
+        	  // pattern
+        	  GPOS_NEW(mp) CExpression(mp, GPOS_NEW(mp) CLogicalNAryJoin(mp),
+        		         GPOS_NEW(mp) CExpression(mp, GPOS_NEW(mp) CPatternMultiLeaf(mp)),
+                         GPOS_NEW(mp) CExpression(mp, GPOS_NEW(mp) CPatternTree(mp))))
+       {}
+       Above exploration pattern represents the below tree shape
+       +-CLogicalNAryJoin
+         |--CPatternMultiLeaf
+         +--CPatternTree
+  
+       implementation xform pattern code snippet:
+       CXformImplementUnionAll::CXformImplementUnionAll(CMemoryPool *mp)
+       :  // pattern
+       CXformImplementation(GPOS_NEW(mp) CExpression(
+    	         mp, GPOS_NEW(mp) CLogicalUnionAll(mp),
+    	                         GPOS_NEW(mp) CExpression(mp, GPOS_NEW(mp) CPatternMultiLeaf(mp))))
+       {}
+       Above implementation pattern represents the below tree shape
+       +--CLogicalUnionAll
+          +--CPatternMultiLeaf
+       ```
+  
+  3) Construct the expression tree by pulling out Group Expression from the MEMO matching the pattern.
+     1) If there is no match, that's fine, it just means that the transform is not applicable in this case
+  4) Apply the `::Transform` method of the xform to produce the resulting expressions
+  5) Insert the resulting expression back to the MEMO
+  6) Newly inserted expressions will be eligible to be pulled if they have `PxfsCandidates` to be applied, and will go through Step 1 -> 6
 
 ```bash
-
-                              ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
                               │    7.Insert the resulting Expressions Back to the MEMO                                                                                                                                       │
                               │                                                                                                                                                                                              │
                               │                                                                                                                                                                                              │
@@ -1549,172 +1585,179 @@ Algebrized preprocessed query:
 └───────────────────────────────┘
 ```
 
-
 ### (6) Exploration
 
-* During exploration, all the equivalent `Logical Expression Tree` are explored / created. 
+* During exploration, all the equivalent `Logical Expression Tree` are explored / created.
 * In **Exploration**, there could be n transformation rules (a.k.a. Xform) applied on the `Logical Expression Tree` to produce 0 or n `Logical Expression Tree` output
 * For the query in consideration, in order to view the **MEMO** you may do the following
-    ```sql
-    set optimizer_print_memo_after_exploration=on;
-    set client_min_messages=log;
-    SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';
-    ```
-    The **MEMO** will be like below after **EXPLORATION**
-    <details>
+  
+  ```sql
+  set optimizer_print_memo_after_exploration=on;
+  set client_min_messages=log;
+  SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';
+  ```
+  
+  The **MEMO** will be like below after **EXPLORATION**
+  
+  <details>
     <summary><b>Click to expand! MEMO after EXPLORATION</b></summary>
-
-    ```js
-    ROOT
-    Group 10 (#GExprs: 3):
-      0: CLogicalNAryJoin [ 4 8 9 ]
-      1: CLogicalInnerJoin [ 4 8 9 ]
-      2: CLogicalInnerJoin [ 8 4 9 ]
-
-    Group 9 ():
-      0: CScalarCmp (=) [ 1 6 ]
-
-    Group 8 (#GExprs: 1):
-      0: CLogicalSelect [ 5 7 ]
-
-    Group 7 ():
-      0: CScalarCmp (=) [ 6 2 ]
-
-    Group 6 ():
-  0: CScalarIdent "empname" (9) [ ]
-
-    Group 5 (#GExprs: 1):
-      0: CLogicalGet "bar" ("bar"), Columns: ["empname" (9), "emplocation" (10), "ctid" (11), "xmin" (12), "cmin" (13), "xmax" (14), "cmax" (15), "tableoid" (16), "gp_segment_id" (17)] Key sets: {[2,8]} [ ]
-
-    Group 4 (#GExprs: 1):
-      0: CLogicalSelect [ 0 3 ]
-
-    Group 3 ():
-      0: CScalarCmp (=) [ 1 2 ]
-
-    Group 2 ():
-      0: CScalarConst (3894216960.000) [ ]
-
-    Group 1 ():
-      0: CScalarIdent "empname" (0) [ ]
-
-    Group 0 (#GExprs: 1):
-      0: CLogicalGet "foo" ("foo"), Columns: ["empname" (0), "empid" (1), "ctid" (2), "xmin" (3), "cmin" (4), "xmax" (5), "cmax" (6), "tableoid" (7), "gp_segment_id" (8)] Key sets: {[2,8]} [ ]
-    ```
-
-    </details>
-
-    * In the **MEMO** above, in the ROOT group there are 2 Group Expressions inserted during Exploration.
   
-      * CLogicalInnerJoin [ **4 8** 9 ]
-      * CLogicalInnerJoin [ **8 4** 9 ]
-  
-      Note: The difference in the Group Expression is the order of the 0th and 1st child
-    * The alternative created as `CLogicalInnerJoin [ 4 8 9 ]` represents the below `Logical Operator` tree.
-
-    ```js
-    +--CLogicalInnerJoin
-       |--CLogicalSelect
-       |  |--CLogicalGet "foo" ("foo"), Columns: ["empname" (0), "empid" (1), "ctid" (2), "xmin" (3), "cmin" (4), "xmax" (5), "cmax" (6), "tableoid" (7), "gp_segment_id" (8)] Key sets: {[2,8]}   rows:1   width:42  rebinds:1   origin: [Grp:0, GrpExpr:0]
-       |  +--CScalarCmp (=)   origin: [Grp:3, GrpExpr:0]
-       |     |--CScalarIdent "empname" (0)   origin: [Grp:1, GrpExpr:0]
-       |     +--CScalarConst (3894216960.000)   origin: [Grp:2, GrpExpr:0]
-       |--CLogicalSelect
-       |  |--CLogicalGet "bar" ("bar"), Columns: ["empname" (9), "emplocation" (10), "ctid" (11), "xmin" (12), "cmin" (13), "xmax" (14), "cmax" (15), "tableoid" (16), "gp_segment_id" (17)] Key sets: {[2,8]}   rows:1   width:46  rebinds:1   origin: [Grp:5, GrpExpr:0]
-       |  +--CScalarCmp (=)   origin: [Grp:7, GrpExpr:0]
-       |     |--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
-       |     +--CScalarConst (3894216960.000)   origin: [Grp:2, GrpExpr:0]
-       +--CScalarCmp (=)
-          |--CScalarIdent "empname" (0)   origin: [Grp:1, GrpExpr:0]
-          +--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
-    ```
-
-### (7) Implementation
-* During Implementation, `Physical Expression Tree` are created from `Logical Expression Tree`
-* In **Implementation**, there could be n transformation rules (a.k.a. Xform) applied on the `Logical Expression Tree` to produce 0 or n `Physical Expression Tree` output
-* For the query in consideration, in order to view the **MEMO** you may do the following
-    ```sql
-    set optimizer_print_memo_after_implementation=on;
-    set client_min_messages=log;
-    SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';
-    ```
-    The **MEMO** will be like below after **IMPLEMENTATION**
-    <details>
-    <summary><b>Click to expand! MEMO after IMPLEMENTATION</b></summary>
-
-    ```js
-    2022-02-26 00:13:13:382561 PST,THD000,TRACE,"MEMO after implementation (stage 0)
-    ",
-    2022-02-26 00:13:13:383369 PST,THD000,TRACE,"
-    ROOT
-    Group 10 (#GExprs: 5):
+  ```js
+  ROOT
+  Group 10 (#GExprs: 3):
     0: CLogicalNAryJoin [ 4 8 9 ]
     1: CLogicalInnerJoin [ 4 8 9 ]
     2: CLogicalInnerJoin [ 8 4 9 ]
-    3: CPhysicalInnerHashJoin (High) [ 8 4 9 ]
-    4: CPhysicalInnerHashJoin (High) [ 4 8 9 ]
-
-    Group 9 ():
-    0: CScalarCmp (=) [ 1 6 ]
-
-    Group 8 (#GExprs: 2):
-    0: CLogicalSelect [ 5 7 ]
-    1: CPhysicalFilter [ 5 7 ]
-
-    Group 7 ():
-    0: CScalarCmp (=) [ 6 2 ]
-
-    Group 6 ():
-    0: CScalarIdent "empname" (9) [ ]
-
-    Group 5 (#GExprs: 2):
-    0: CLogicalGet "bar" ("bar"), Columns: ["empname" (9), "emplocation" (10), "ctid" (11), "xmin" (12), "cmin" (13), "xmax" (14), "cmax" (15), "tableoid" (16), "gp_segment_id" (17)] Key sets: {[2,8]} [ ]
-    1: CPhysicalTableScan "bar" ("bar") [ ]
-
-    Group 4 (#GExprs: 2):
-    0: CLogicalSelect [ 0 3 ]
-    1: CPhysicalFilter [ 0 3 ]
-
-    Group 3 ():
-    0: CScalarCmp (=) [ 1 2 ]
-
-    Group 2 ():
-    0: CScalarConst (3894216960.000) [ ]
-
-    Group 1 ():
-    0: CScalarIdent "empname" (0) [ ]
-
-    Group 0 (#GExprs: 2):
-    0: CLogicalGet "foo" ("foo"), Columns: ["empname" (0), "empid" (1), "ctid" (2), "xmin" (3), "cmin" (4), "xmax" (5), "cmax" (6), "tableoid" (7), "gp_segment_id" (8)] Key sets: {[2,8]} [ ]
-    1: CPhysicalTableScan "foo" ("foo") [ ]
-    ",
-    ```
-
-    </details>
   
-    * In the **MEMO** above, in the ROOT group there are 2 Group Expressions inserted during Exploration.
+  Group 9 ():
+    0: CScalarCmp (=) [ 1 6 ]
+  
+  Group 8 (#GExprs: 1):
+    0: CLogicalSelect [ 5 7 ]
+  
+  Group 7 ():
+    0: CScalarCmp (=) [ 6 2 ]
+  
+  Group 6 ():
+  0: CScalarIdent "empname" (9) [ ]
+  
+  Group 5 (#GExprs: 1):
+    0: CLogicalGet "bar" ("bar"), Columns: ["empname" (9), "emplocation" (10), "ctid" (11), "xmin" (12), "cmin" (13), "xmax" (14), "cmax" (15), "tableoid" (16), "gp_segment_id" (17)] Key sets: {[2,8]} [ ]
+  
+  Group 4 (#GExprs: 1):
+    0: CLogicalSelect [ 0 3 ]
+  
+  Group 3 ():
+    0: CScalarCmp (=) [ 1 2 ]
+  
+  Group 2 ():
+    0: CScalarConst (3894216960.000) [ ]
+  
+  Group 1 ():
+    0: CScalarIdent "empname" (0) [ ]
+  
+  Group 0 (#GExprs: 1):
+    0: CLogicalGet "foo" ("foo"), Columns: ["empname" (0), "empid" (1), "ctid" (2), "xmin" (3), "cmin" (4), "xmax" (5), "cmax" (6), "tableoid" (7), "gp_segment_id" (8)] Key sets: {[2,8]} [ ]
+  ```
+  
+  </details>
+  
+  * In the **MEMO** above, in the ROOT group there are 2 Group Expressions inserted during Exploration.
+    
+    * CLogicalInnerJoin [ **4 8** 9 ]
+    * CLogicalInnerJoin [ **8 4** 9 ]
+    
+    Note: The difference in the Group Expression is the order of the 0th and 1st child
+  * The alternative created as `CLogicalInnerJoin [ 4 8 9 ]` represents the below `Logical Operator` tree.
+  
+  ```js
+  +--CLogicalInnerJoin
+     |--CLogicalSelect
+     |  |--CLogicalGet "foo" ("foo"), Columns: ["empname" (0), "empid" (1), "ctid" (2), "xmin" (3), "cmin" (4), "xmax" (5), "cmax" (6), "tableoid" (7), "gp_segment_id" (8)] Key sets: {[2,8]}   rows:1   width:42  rebinds:1   origin: [Grp:0, GrpExpr:0]
+     |  +--CScalarCmp (=)   origin: [Grp:3, GrpExpr:0]
+     |     |--CScalarIdent "empname" (0)   origin: [Grp:1, GrpExpr:0]
+     |     +--CScalarConst (3894216960.000)   origin: [Grp:2, GrpExpr:0]
+     |--CLogicalSelect
+     |  |--CLogicalGet "bar" ("bar"), Columns: ["empname" (9), "emplocation" (10), "ctid" (11), "xmin" (12), "cmin" (13), "xmax" (14), "cmax" (15), "tableoid" (16), "gp_segment_id" (17)] Key sets: {[2,8]}   rows:1   width:46  rebinds:1   origin: [Grp:5, GrpExpr:0]
+     |  +--CScalarCmp (=)   origin: [Grp:7, GrpExpr:0]
+     |     |--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
+     |     +--CScalarConst (3894216960.000)   origin: [Grp:2, GrpExpr:0]
+     +--CScalarCmp (=)
+        |--CScalarIdent "empname" (0)   origin: [Grp:1, GrpExpr:0]
+        +--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
+  ```
 
-      * CPhysicalInnerHashJoin (High) [ **8 4** 9 ]
-      * CPhysicalInnerHashJoin (High) [ **4 8** 9 ]
+### (7) Implementation
 
-      Note: The difference in the Group Expression is the order of the 0th and 1st child
-    * The alternative created as `CLogicalInnerJoin [ 8 4 9 ]` represents the below `Physical Operator` tree.
-    ```js
-    +--CPhysicalInnerHashJoin   cost:-0.500000
-       |--CPhysicalFilter   rows:1   width:46  rebinds:1   cost:431.000044   origin: [Grp:8, GrpExpr:1]
-       |  |--CPhysicalTableScan "bar" ("bar")   rows:1   width:46  rebinds:1   cost:431.000013   origin: [Grp:5, GrpExpr:1]
-       |  +--CScalarCmp (=)   origin: [Grp:7, GrpExpr:0]
-       |     |--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
-       |     +--CScalarConst (3894216960.000)   origin: [Grp:2, GrpExpr:0]
-       |--CPhysicalFilter   rows:1   width:42  rebinds:1   cost:431.000078   origin: [Grp:4, GrpExpr:1]
-       |  |--CPhysicalTableScan "foo" ("foo")   rows:1   width:42  rebinds:1   cost:431.000023   origin: [Grp:0, GrpExpr:1]
-       |  +--CScalarCmp (=)   origin: [Grp:3, GrpExpr:0]
-       |     |--CScalarIdent "empname" (0)   origin: [Grp:1, GrpExpr:0]
-       |     +--CScalarConst (3894216960.000)   origin: [Grp:2, GrpExpr:0]
-       +--CScalarCmp (=)   origin: [Grp:9, GrpExpr:0]
-          |--CScalarIdent "empname" (0)   origin: [Grp:1, GrpExpr:0]
-          +--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
-    ```
+* During Implementation, `Physical Expression Tree` are created from `Logical Expression Tree`
+* In **Implementation**, there could be n transformation rules (a.k.a. Xform) applied on the `Logical Expression Tree` to produce 0 or n `Physical Expression Tree` output
+* For the query in consideration, in order to view the **MEMO** you may do the following
+  
+  ```sql
+  set optimizer_print_memo_after_implementation=on;
+  set client_min_messages=log;
+  SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';
+  ```
+  
+  The **MEMO** will be like below after **IMPLEMENTATION**
+  
+  <details>
+    <summary><b>Click to expand! MEMO after IMPLEMENTATION</b></summary>
+  
+  ```js
+  2022-02-26 00:13:13:382561 PST,THD000,TRACE,"MEMO after implementation (stage 0)
+  ",
+  2022-02-26 00:13:13:383369 PST,THD000,TRACE,"
+  ROOT
+  Group 10 (#GExprs: 5):
+  0: CLogicalNAryJoin [ 4 8 9 ]
+  1: CLogicalInnerJoin [ 4 8 9 ]
+  2: CLogicalInnerJoin [ 8 4 9 ]
+  3: CPhysicalInnerHashJoin (High) [ 8 4 9 ]
+  4: CPhysicalInnerHashJoin (High) [ 4 8 9 ]
+  
+  Group 9 ():
+  0: CScalarCmp (=) [ 1 6 ]
+  
+  Group 8 (#GExprs: 2):
+  0: CLogicalSelect [ 5 7 ]
+  1: CPhysicalFilter [ 5 7 ]
+  
+  Group 7 ():
+  0: CScalarCmp (=) [ 6 2 ]
+  
+  Group 6 ():
+  0: CScalarIdent "empname" (9) [ ]
+  
+  Group 5 (#GExprs: 2):
+  0: CLogicalGet "bar" ("bar"), Columns: ["empname" (9), "emplocation" (10), "ctid" (11), "xmin" (12), "cmin" (13), "xmax" (14), "cmax" (15), "tableoid" (16), "gp_segment_id" (17)] Key sets: {[2,8]} [ ]
+  1: CPhysicalTableScan "bar" ("bar") [ ]
+  
+  Group 4 (#GExprs: 2):
+  0: CLogicalSelect [ 0 3 ]
+  1: CPhysicalFilter [ 0 3 ]
+  
+  Group 3 ():
+  0: CScalarCmp (=) [ 1 2 ]
+  
+  Group 2 ():
+  0: CScalarConst (3894216960.000) [ ]
+  
+  Group 1 ():
+  0: CScalarIdent "empname" (0) [ ]
+  
+  Group 0 (#GExprs: 2):
+  0: CLogicalGet "foo" ("foo"), Columns: ["empname" (0), "empid" (1), "ctid" (2), "xmin" (3), "cmin" (4), "xmax" (5), "cmax" (6), "tableoid" (7), "gp_segment_id" (8)] Key sets: {[2,8]} [ ]
+  1: CPhysicalTableScan "foo" ("foo") [ ]
+  ",
+  ```
+  
+  </details>
+  
+  * In the **MEMO** above, in the ROOT group there are 2 Group Expressions inserted during Exploration.
+    
+    * CPhysicalInnerHashJoin (High) [ **8 4** 9 ]
+    * CPhysicalInnerHashJoin (High) [ **4 8** 9 ]
+    
+    Note: The difference in the Group Expression is the order of the 0th and 1st child
+  * The alternative created as `CLogicalInnerJoin [ 8 4 9 ]` represents the below `Physical Operator` tree.
+  
+  ```js
+  +--CPhysicalInnerHashJoin   cost:-0.500000
+     |--CPhysicalFilter   rows:1   width:46  rebinds:1   cost:431.000044   origin: [Grp:8, GrpExpr:1]
+     |  |--CPhysicalTableScan "bar" ("bar")   rows:1   width:46  rebinds:1   cost:431.000013   origin: [Grp:5, GrpExpr:1]
+     |  +--CScalarCmp (=)   origin: [Grp:7, GrpExpr:0]
+     |     |--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
+     |     +--CScalarConst (3894216960.000)   origin: [Grp:2, GrpExpr:0]
+     |--CPhysicalFilter   rows:1   width:42  rebinds:1   cost:431.000078   origin: [Grp:4, GrpExpr:1]
+     |  |--CPhysicalTableScan "foo" ("foo")   rows:1   width:42  rebinds:1   cost:431.000023   origin: [Grp:0, GrpExpr:1]
+     |  +--CScalarCmp (=)   origin: [Grp:3, GrpExpr:0]
+     |     |--CScalarIdent "empname" (0)   origin: [Grp:1, GrpExpr:0]
+     |     +--CScalarConst (3894216960.000)   origin: [Grp:2, GrpExpr:0]
+     +--CScalarCmp (=)   origin: [Grp:9, GrpExpr:0]
+        |--CScalarIdent "empname" (0)   origin: [Grp:1, GrpExpr:0]
+        +--CScalarIdent "empname" (9)   origin: [Grp:6, GrpExpr:0]
+  ```
 
 ### (8) Optimization
 
@@ -2601,7 +2644,9 @@ QUERY PLAN
 ```
 
 ### Lifecyle during Exploration, Implementation and Optimization Phases
+
 [[images/OptimizationImplemenationExploration.png]]
+
 1) Start with a group optimization job for the ROOT group.
 2) This first schedules a group implementation job and waits for it to finish.
 3) The group implementation job first starts a group exploration job and waits for that to finish.
@@ -2618,3 +2663,4 @@ QUERY PLAN
 14) When we have optimized all the child groups, we add enforcers for required plan properties, if needed.
 15) With that finished, the group optimization job can now schedule additional expression optimization jobs for any enforcers added to the group during optimization.
 16) When no more new enforcers are being added to the group, the optimization phase is finished and we can extract the optimal plan.
+
