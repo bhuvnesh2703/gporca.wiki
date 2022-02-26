@@ -1689,6 +1689,8 @@ Algebrized preprocessed query:
     ",
     ```
 
+    </details>
+  
     * In the **MEMO** above, in the ROOT group there are 2 Group Expressions inserted during Exploration.
 
       * CPhysicalInnerHashJoin (High) [ **8 4** 9 ]
