@@ -1367,9 +1367,28 @@ Algebrized preprocessed query:
   * Performing a task may result in more tasks being placed on the stack
   * The entire optimization process is then triggered by a task to optimize the top group of the initial search space, which in turns triggers optimization of smaller and smaller subgroups in the search space.
   * Optimizing a group means finding the best plan in the group (which is called as optimization goal) and therefore applies rules to all expressions.
+* **GROUP**
+  * A set of logically-equivalent expressions corresponding to a specific node in the query plan tree
+  * Each group represents the different sub-goals of a query plan
+  * The top most group is called ROOT group
+  * Ex:
+    
+    ```bash
+    ROOT
+    Group 10 (#GExprs: 3):
+    0: CLogicalNAryJoin [ 4 8 9 ] 
+    1: CLogicalInnerJoin [ 4 8 9 ]
+    2: CLogicalInnerJoin [ 8 4 9 ]
+    ```
+* **GROUP EXPRESSION**
+  * Each group expression is an operator having other groups as children.
+  * Ex:
+    ```bash
+    0: CLogicalNAryJoin [ 4 8 9 ]
+    ```
 * **MEMO:**
   * Memo is a data structure that compactly encodes a search space representing the alternatives available to optimizer when optimizing a given query.
-  * Memo maintains a set of groups representing the different sub-goals of a query plan, where each sub-goal corresponds to a node in the query plan tree.
+  * Memo maintains a set of groups
   * Each group contains a number of planning alternatives, represented as different group expressions, that all achieve the group’s goal.
   * Each group expression is an operator having other groups as children.
   * Such recursive structure of the Memo allows implicit encoding of many possible operator trees, which provides a highly compact encoding of the optimization space.
@@ -1379,59 +1398,58 @@ Algebrized preprocessed query:
   * The results of applying transformation rules are copied-in to the memo, which may result in creating new groups and/or adding new expressions to existing groups.
   * When all desired transformation rules are applied, the cheapest execution plan is copied-out of the memo by picking the implementation alternatives that achieve lowest cost.
   * _For the preprocessed query in Step 5, the **MEMO** looks like the one shown below._
-
-<details>
+    
+    <details>
     <summary><b>Click to expand! Memo for the preprocessed query in Step 5</b></summary>
+    
+    ```bash
+    ROOT
+    Group 10 (#GExprs: 1):
+    0: CLogicalNAryJoin [ 4 8 9 ]
+    
+    Group 9 ():
+    0: CScalarCmp (=) [ 1 6 ]
+    
+    Group 8 (#GExprs: 1):
+    0: CLogicalSelect [ 5 7 ]
+    
+    Group 7 ():
+    0: CScalarCmp (=) [ 6 2 ]
+    
+    Group 6 ():
+    0: CScalarIdent "empname" (9) [ ]
+    
+    Group 5 (#GExprs: 1):
+    0: CLogicalGet "bar" ("bar"), Columns: ["empname" (9), "emplocation" (10), "ctid" (11), "xmin" (12), "cmin" (13), "xmax" (14), "cmax" (15), "tableoid" (16), "gp_segment_id" (17)] Key sets: {[2,8]} [ ]
+    
+    Group 4 (#GExprs: 1):
+    0: CLogicalSelect [ 0 3 ]
+    
+    Group 3 ():
+    0: CScalarCmp (=) [ 1 2 ]
+    
+    Group 2 ():
+    0: CScalarConst (3894216960.000) [ ]
+    
+    Group 1 ():
+    0: CScalarIdent "empname" (0) [ ]
+    
+    Group 0 (#GExprs: 1):
+    0: CLogicalGet "foo" ("foo"), Columns: ["empname" (0), "empid" (1), "ctid" (2), "xmin" (3), "cmin" (4), "xmax" (5), "cmax" (6), "tableoid" (7), "gp_segment_id" (8)] Key sets: {[2,8]} [ ]
+    ",
+    ```
+    
+    </details>
+    
+    * Notes for the **Memo for the preprocessed query in Step 5**
+      * `CLogicalNAryJoin [ 4 8 9 ]` is an example of group expression in **Group 10** or **ROOT** group.
+        * [4 8 9] indicates the Group number of 0th, 1st and 2nd child respectively
+        * Traversing from **ROOT** group and using the child group number you could traverse the whole query tree.
+      * As mentioned previously, a group will contain all equivalent Group Expression Alternatives, thus at this stage all the Group currently have only 1 Group Expression.
+      * During the Exploration, Implementation and Optimization phase, new Group Expression Alternatives will be inserted into the groups.
 
 ```bash
-ROOT
-Group 10 (#GExprs: 1):
-0: CLogicalNAryJoin [ 4 8 9 ]
-
-Group 9 ():
-0: CScalarCmp (=) [ 1 6 ]
-
-Group 8 (#GExprs: 1):
-0: CLogicalSelect [ 5 7 ]
-
-Group 7 ():
-0: CScalarCmp (=) [ 6 2 ]
-
-Group 6 ():
-0: CScalarIdent "empname" (9) [ ]
-
-Group 5 (#GExprs: 1):
-0: CLogicalGet "bar" ("bar"), Columns: ["empname" (9), "emplocation" (10), "ctid" (11), "xmin" (12), "cmin" (13), "xmax" (14), "cmax" (15), "tableoid" (16), "gp_segment_id" (17)] Key sets: {[2,8]} [ ]
-
-Group 4 (#GExprs: 1):
-0: CLogicalSelect [ 0 3 ]
-
-Group 3 ():
-0: CScalarCmp (=) [ 1 2 ]
-
-Group 2 ():
-0: CScalarConst (3894216960.000) [ ]
-
-Group 1 ():
-0: CScalarIdent "empname" (0) [ ]
-
-Group 0 (#GExprs: 1):
-0: CLogicalGet "foo" ("foo"), Columns: ["empname" (0), "empid" (1), "ctid" (2), "xmin" (3), "cmin" (4), "xmax" (5), "cmax" (6), "tableoid" (7), "gp_segment_id" (8)] Key sets: {[2,8]} [ ]
-",
-```
-
-</details>
-
-* A Group Expression is created for each of the expression in the preprocessed logical expression tree and is inserted into a group which has a number.
-* `CLogicalNAryJoin [ 4 8 9 ]` is a group expression in **Group 10** or **ROOT** group.
-  * [4 8 9] indicates the Group number of 0th, 1st and 2nd child respectively
-  * Traversing from **ROOT** group and using the child group number you could traverse the whole query tree.
-* A group will contain all equivalent Group Expression Alternatives.
-* During the Exploration, Implementation and Optimization phase, new Group Expression Alternatives will be inserted into the groups.
-
-```bash
-
-                              7.Insert the resulting Expressions Back to the MEMO
+7.Insert the resulting Expressions Back to the MEMO
                               ┌───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
                               │                                                                                                                                                                                   │
                               │                                                                                                                                                                                   │
