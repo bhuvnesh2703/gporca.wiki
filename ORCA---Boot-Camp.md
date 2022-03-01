@@ -1992,8 +1992,13 @@ Before Optimization               After Optimization
 
 ## (9) Plan DXL
 
-Similar to Query to DXL translation, the best physical plan is converted to the DXL representation (CDXLNode)
-In order to view the serialized version of Plan DXL, you may generate the minidump for the query.
+* Similar to Query to DXL translation, the best physical plan is converted to the DXL representation (CDXLNode)
+* `COptimizer::PdxlnOptimize` calls Physical Plan to DXL translation via
+  ```c++
+			pdxlnPlan = CreateDXLNode(mp, md_accessor, pexprPlan,
+									  pqc->PdrgPcr(), pdrgpmdname, ulHosts);
+  ```
+* In order to view the serialized version of Plan DXL, you may generate the minidump for the query.
 
 <details>
   <summary><b>Click to expand! DXL Representation of Plan</b></summary>
@@ -2140,6 +2145,19 @@ In order to view the serialized version of Plan DXL, you may generate the minidu
 ## (10) Planned Statement
 
 * The Plan DXL (CDXLNode representation) is then converted into a Planned Statement which GPDB understands.
+* `COptTasks::OptimizeTask` invokes conversion of Plan DXL to Planned Statement,
+  ```c++
+  // translate DXL->PlStmt only when needed
+  if (opt_ctxt->m_should_generate_plan_stmt)
+  {
+  // always use opt_ctxt->m_query->can_set_tag as the query_to_dxl_translator->Pquery() is a mutated Query object
+  // that may not have the correct can_set_tag
+  opt_ctxt->m_plan_stmt =
+  (PlannedStmt *) gpdb::CopyObject(ConvertToPlanStmtFromDXL(
+  mp, &mda, plan_dxl, opt_ctxt->m_query->canSetTag,
+  query_to_dxl_translator->GetDistributionHashOpsKind()));
+  }
+  ```
 * Planned Statement is sent to the executor for execution.
 * In order to view the planned statement for the query in consideration, you may do the following
 
