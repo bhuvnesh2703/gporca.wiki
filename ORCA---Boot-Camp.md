@@ -1909,7 +1909,7 @@ Before Optimization               After Optimization
   <details>
   <summary><b>Click to expand! MEMO after OPTIMIZATION</b></summary>
   
-  ```json
+  ```js
   2022-02-28 21:01:42:171504 PST,THD000,TRACE,"MEMO after optimization (stage 0):
   ",
   2022-02-28 21:01:42:172664 PST,THD000,TRACE,"
