@@ -1819,6 +1819,7 @@ Optimization phase refers to the enforcement of the physical properties. In ORCA
 |6. |  Output Columns | None |
 
 At a high level, the optimization process looks like below:
+
 1) Parent node asks it child to deliver a specific property requirement (Required Plan Properties)
    * ex: child should be distributed on column b
 2) Child node returns the property which it can deliver (Derived Plan Properties)
@@ -1828,123 +1829,92 @@ At a high level, the optimization process looks like below:
 
 The below diagram represents the flow of optimization process:
 
-  ```flow js
-     Parent Group
-     ┌──────────────────────────────┐
-     │ Group N                      │
-     │  Group Expression [1 2 3]    ├──────────────────────────────┐
-     │                              │                              │1. Required Plan Property (CReqdPropPlan)
-     └──────────────────────────────┘                              │
-                                                                   │
-                                                                   ▼
-                                    ┌──────────────────────────────────────────────────────────────────┐
-                                    │ 3.If Derived property does not satisfy Required Property         │
-                                    │     Add a physical operator to deliver the required property     │
-                                    │                                                                  │
-                                    │                              Enforcer                            │
-                                    └──────────────────────────────────────────────────────────────────┘
-                                                                   ▲
-                                                                   │
-                                                                   │
-                                                                   │ 2. Derived Plan Property (CDrvdPopPlan)
-                                                                   │
-                                                                   │
-                                                         ┌─────────┴────────────────┐
-                                                         │ Group  1                 │
-                                                         │  Group Expression x      │
-                                                         │                          │
-                                                         └──────────────────────────┘
-                                                              Child Group
-  ```
+```flow js
+Parent Group
+   ┌──────────────────────────────┐
+   │ Group N                      │
+   │  Group Expression [1 2 3]    ├──────────────────────────────┐
+   │                              │                              │1. Required Plan Property (CReqdPropPlan)
+   └──────────────────────────────┘                              │
+                                                                 │
+                                                                 ▼
+                                  ┌──────────────────────────────────────────────────────────────────┐
+                                  │ 3.If Derived property does not satisfy Required Property         │
+                                  │     Add a physical operator to deliver the required property     │
+                                  │                                                                  │
+                                  │                              Enforcer                            │
+                                  └──────────────────────────────────────────────────────────────────┘
+                                                                 ▲
+                                                                 │
+                                                                 │
+                                                                 │ 2. Derived Plan Property (CDrvdPopPlan)
+                                                                 │
+                                                                 │
+                                                       ┌─────────┴────────────────┐
+                                                       │ Group  1                 │
+                                                       │  Group Expression x      │
+                                                       │                          │
+                                                       └──────────────────────────┘
+                                                            Child Group
+```
 
 Enforcement framework adds the Physical Operator to the Child Group where the Child of the Operator is the Group itself. So the Group 1 will now have 2 Group Expressions
-  where `Group Expression [1]` is pointing to the group itself, i.e `[1]`
-  ```flow js
-  ┌────────────────────────────────────────────────────────────────────────────────────┐
-  │                                                                                    │
-  │  Group 1                                                                           │
-  │    Group Expression [x]                                                            │
-  │    Group Expression [1]   // This Physical Operator is added by the Enforcement    │
-  │                               framework.                                           │
-  │                              If you notice the Child of this Group Expression is   │
-  │                                [1], i.e the group itself                           │
-  │                                                                                    │
-  └────────────────────────────────────────────────────────────────────────────────────┘
-  ```
-Converting the above representation of Group Expression into a tree type hierarchy will appear like: 
-  ```flow js
-  Before Optimization               After Optimization
-   
-  <Parent Node>         ===>        <Parent Node>
-     Scan on a Table                    New Physical Operator   (Added by Enforcement framework)
-                                              Scan on a Table
-  ```
+where `Group Expression [1]` is pointing to the group itself, i.e `[1]`
+
+```flow js
+┌────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                    │
+│  Group 1                                                                           │
+│    Group Expression [x]                                                            │
+│    Group Expression [1]   // This Physical Operator is added by the Enforcement    │
+│                               framework.                                           │
+│                              If you notice the Child of this Group Expression is   │
+│                                [1], i.e the group itself                           │
+│                                                                                    │
+└────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+Converting the above representation of Group Expression into a tree type hierarchy will appear like:
+
+```flow js
+Before Optimization               After Optimization
+ 
+<Parent Node>         ===>        <Parent Node>
+   Scan on a Table                    New Physical Operator   (Added by Enforcement framework)
+                                            Scan on a Table
+```
 
 * Enforcer expressions are not added with xforms
-
-* **Required Plan Properties (CReqdPropPlan):** 
-  * Required plan properties specify properties of a physical expression that are relevant to the optimization process. 
+* **Required Plan Properties (CReqdPropPlan):**
+  
+  * Required plan properties specify properties of a physical expression that are relevant to the optimization process.
   * They are used to ensure that physical expressions are combined in ways that produce the correct result and they are also used to keep track of valid alternatives during the optimization process.
   * These requirements may be specified on the query level such as an ORDER BY clause that specifies a required sort order to be satisfied by query results
-
-* **Derived Plan Properties (CDrvdPropPlan):** 
+* **Derived Plan Properties (CDrvdPropPlan):**
+  
   * These are properties that are expression-specific and they depend on the physical implementation.
-
-* **Optimization Context (COptimizationContext):** 
-  * A context is an optimization goal. 
-  * For a given group, it specifies a set of required plan properties. 
+* **Optimization Context (COptimizationContext):**
+  
+  * A context is an optimization goal.
+  * For a given group, it specifies a set of required plan properties.
   * Orca has methods to find the optimal physical expression that is a member of the group (is logically equivalent) and that provides the required plan properties with the lowest cost.
-
 * For the query in consideration, in order to view the **MEMO** you may do the following
-
+  
   ```sql
   set optimizer_print_memo_after_optimization=on;
   set client_min_messages=log;
   SELECT * FROM FOO INNER JOIN BAR on FOO.empName=BAR.empName where FOO.empName='Rambo';
   ```
-<details>
+
+  <details>
   <summary><b>Click to expand! MEMO after OPTIMIZATION</b></summary>
-```json
-LOG:  2022-02-28 21:01:42:144671 PST,THD000,TRACE,"
-ROOT
-Group 10 (#GExprs: 1):
-  0: CLogicalNAryJoin [ 4 8 9 ]
-
-Group 9 ():
-  0: CScalarCmp (=) [ 1 6 ]
-
-Group 8 (#GExprs: 1):
-  0: CLogicalSelect [ 5 7 ]
-
-Group 7 ():
-  0: CScalarCmp (=) [ 6 2 ]
-
-Group 6 ():
-  0: CScalarIdent "empname" (9) [ ]
-
-Group 5 (#GExprs: 1):
-  0: CLogicalGet "bar" ("bar"), Columns: ["empname" (9), "emplocation" (10), "ctid" (11), "xmin" (12), "cmin" (13), "xmax" (14), "cmax" (15), "tableoid" (16), "gp_segment_id" (17)] Key sets: {[2,8]} [ ]
-
-Group 4 (#GExprs: 1):
-  0: CLogicalSelect [ 0 3 ]
-
-Group 3 ():
-  0: CScalarCmp (=) [ 1 2 ]
-
-Group 2 ():
-  0: CScalarConst (3894216960.000) [ ]
-
-Group 1 ():
-  0: CScalarIdent "empname" (0) [ ]
-
-Group 0 (#GExprs: 1):
-  0: CLogicalGet "foo" ("foo"), Columns: ["empname" (0), "empid" (1), "ctid" (2), "xmin" (3), "cmin" (4), "xmax" (5), "cmax" (6), "tableoid" (7), "gp_segment_id" (8)] Key sets: {[2,8]} [ ]
-",
-2022-02-28 21:01:42:171504 PST,THD000,TRACE,"MEMO after optimization (stage 0):
-",
-2022-02-28 21:01:42:172664 PST,THD000,TRACE,"
-ROOT
-Group 10 (#GExprs: 6):
+  
+  ```json
+  2022-02-28 21:01:42:171504 PST,THD000,TRACE,"MEMO after optimization (stage 0):
+  ",
+  2022-02-28 21:01:42:172664 PST,THD000,TRACE,"
+  ROOT
+  Group 10 (#GExprs: 6):
   0: CLogicalNAryJoin [ 4 8 9 ]
   1: CLogicalInnerJoin [ 4 8 9 ]
   2: CLogicalInnerJoin [ 8 4 9 ]
@@ -1952,47 +1922,47 @@ Group 10 (#GExprs: 6):
   4: CPhysicalInnerHashJoin (High) [ 4 8 9 ]
   5: CPhysicalMotionGather(master) [ 10 ]
 
-Group 9 ():
+  Group 9 ():
   0: CScalarCmp (=) [ 1 6 ]
 
-Group 8 (#GExprs: 5):
+  Group 8 (#GExprs: 5):
   0: CLogicalSelect [ 5 7 ]
   1: CPhysicalFilter [ 5 7 ]
   2: CPhysicalMotionGather(master) [ 8 ]
   3: CPhysicalMotionBroadcast  [ 8 ]
   4: CPhysicalMotionHashDistribute HASHED: [ CScalarIdent "empname" (9), nulls colocated ], opfamilies: (1995,1.0), [ 8 ]
 
-Group 7 ():
+  Group 7 ():
   0: CScalarCmp (=) [ 6 2 ]
 
-Group 6 ():
+  Group 6 ():
   0: CScalarIdent "empname" (9) [ ]
 
-Group 5 (#GExprs: 2):
+  Group 5 (#GExprs: 2):
   0: CLogicalGet "bar" ("bar"), Columns: ["empname" (9), "emplocation" (10), "ctid" (11), "xmin" (12), "cmin" (13), "xmax" (14), "cmax" (15), "tableoid" (16), "gp_segment_id" (17)] Key sets: {[2,8]} [ ]
   1: CPhysicalTableScan "bar" ("bar") [ ]
 
-Group 4 (#GExprs: 4):
+  Group 4 (#GExprs: 4):
   0: CLogicalSelect [ 0 3 ]
   1: CPhysicalFilter [ 0 3 ]
   2: CPhysicalMotionGather(master) [ 4 ]
   3: CPhysicalMotionBroadcast  [ 4 ]
 
-Group 3 ():
+  Group 3 ():
   0: CScalarCmp (=) [ 1 2 ]
 
-Group 2 ():
+  Group 2 ():
   0: CScalarConst (3894216960.000) [ ]
 
-Group 1 ():
+  Group 1 ():
   0: CScalarIdent "empname" (0) [ ]
 
-Group 0 (#GExprs: 2):
+  Group 0 (#GExprs: 2):
   0: CLogicalGet "foo" ("foo"), Columns: ["empname" (0), "empid" (1), "ctid" (2), "xmin" (3), "cmin" (4), "xmax" (5), "cmax" (6), "tableoid" (7), "gp_segment_id" (8)] Key sets: {[2,8]} [ ]
   1: CPhysicalTableScan "foo" ("foo") [ ]
-```
 
-</details>
+  ```
+  </details>
 
 * The Best Physical Plan (i.e with cheapest cost) extracted from the MEMO could be shown using the below 
   ```sql
@@ -2024,6 +1994,7 @@ Group 0 (#GExprs: 2):
 
 Similar to Query to DXL translation, the best physical plan is converted to the DXL representation (CDXLNode)
 In order to view the serialized version of Plan DXL, you may generate the minidump for the query.
+
 <details>
   <summary><b>Click to expand! DXL Representation of Plan</b></summary>
 
@@ -2167,7 +2138,8 @@ In order to view the serialized version of Plan DXL, you may generate the minidu
 </details>
 
 ## (10) Planned Statement
-* The Plan DXL (CDXLNode representation) is then converted into a Planned Statement which GPDB understands. 
+
+* The Plan DXL (CDXLNode representation) is then converted into a Planned Statement which GPDB understands.
 * Planned Statement is sent to the executor for execution.
 * In order to view the planned statement for the query in consideration, you may do the following
 
