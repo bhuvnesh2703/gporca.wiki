@@ -64,18 +64,21 @@ Let's say we have a three segment GPDB deployment. Let's walk through the query 
 
 ## dist_table (on segment 1)
 | a | b |
+| - | - |
 | 1 | 10 |
 | 2 | 10 |
 | 3 | 10 |
 
 ## dist_table (on segment 2)
 | a | b |
+| - | - |
 | 4 | 10 |
 | 5 | 10 |
 | 6 | 10 |
 
 ## dist_table (on segment 3)
 | a | b |
+| - | - |
 | 7 | 10 |
 | 8 | 10 |
 | 9 | 10 |
@@ -83,6 +86,7 @@ Let's say we have a three segment GPDB deployment. Let's walk through the query 
 
 ## replicated_table (on all segments)
 | c |
+| - |
 | 10 |
 
 ## Semi-Join
