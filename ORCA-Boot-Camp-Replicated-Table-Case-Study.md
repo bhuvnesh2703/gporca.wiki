@@ -90,7 +90,7 @@ Let's say we have a three segment GPDB deployment. Let's walk through the query 
 | 10 |
 
 ## Semi-Join
-We perform a semi-join on the non-distribution key (but it is the index key of the tables in the segments). The inner side is hash replicated and the outer side is tainted replicated. We can't make any guarantees about the distribution of the JOIN result (as the hash distribution key isn't the key used to JOIN, it is effectively random).
+We perform a semi-join on the non-distribution key (but it is the index key of the tables in the segments). The inner side is hash distributed and the outer side is tainted replicated. We can't make any guarantees about the distribution of the JOIN result (as the hash distribution key isn't the key used to JOIN, it is effectively random).
 
 ## ORCA's Mistake
 ORCA passed through the outer side of the JOIN as the derived plan property. In this case, the inner side is random distributed and the outer side is tainted replicated (it is random distributed *with respect to the JOIN variable*). ORCA passed through the replicated distribution as the derived plan property, which declares that all nodes have the same result. This manifests itself as undercounting the number of rows by approximately 1/n (where n is the number of semgnets in the cluster).
