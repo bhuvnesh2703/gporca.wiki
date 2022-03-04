@@ -2,15 +2,10 @@ This is a case study about contributing to GPORCA. The following assumes a two-s
 
 The issue is with the following query: 
 ```
-DROP TABLE IF EXISTS dist_table;
-DROP TABLE IF EXISTS replicated_table;
-
 CREATE TABLE dist_table (a integer, b integer) DISTRIBUTED BY (a);
 CREATE TABLE replicated_table (c integer) DISTRIBUTED REPLICATED;
-
 CREATE INDEX idx ON dist_table(b);
-
-INSERT INTO dist_table SELECT i, 10 from generate_series(1, 10)i;
+INSERT INTO dist_table VALUES (1, 10), (2, 10);
 INSERT INTO replicated_table VALUES (10);
 
 set optimizer=on;
