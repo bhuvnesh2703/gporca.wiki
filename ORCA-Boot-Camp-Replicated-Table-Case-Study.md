@@ -58,7 +58,7 @@ Planner is correct and ORCA is wrong... but why?
 
 # Derived Plan Properties and Required Plan Properties
 
-Derived plan properties describe the state that a child leaves the result. Required plan properties are waht the parent (of the child) can accept as input. If the derived plan does not satisfy the required plan, then a motion must be introduced.
+Derived plan properties describe the state that a child leaves the result. Required plan properties are what the parent (of the child) can accept as input. If the derived plan does not satisfy the required plan, then a motion must be introduced.
 
 Let's say we have a three segment GPDB deployment. Let's walk through the query step-by-step (NOTE: The hash distribution here is arbitrary. All we can guarantee is that all rows with the same distribution key value will map to the same node):
 
