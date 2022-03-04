@@ -1,4 +1,4 @@
-This is a case study about contributing to GPORCA. 
+This is a case study about contributing to GPORCA. The following assumes a two-segment GPDB installation, which you can install by running `export NUM_PRIMARY_MIRROR_PAIRS=2` before `make cluster`.
 
 The issue is with the following query: 
 ```
@@ -26,30 +26,63 @@ reset optimizer_enable_hashjoin;
 
 GPORCA's result is:
 ```
+                                                             QUERY PLAN
+------------------------------------------------------------------------------------------------------------------------------------
+ Gather Motion 1:1  (slice1; segments: 1)  (cost=0.00..437.00 rows=2 width=4) (actual time=0.362..0.362 rows=1 loops=1)
+   ->  Nested Loop  (cost=0.00..437.00 rows=2 width=4) (actual time=0.062..0.063 rows=1 loops=1)
+         Join Filter: true
+         ->  GroupAggregate  (cost=0.00..431.00 rows=1 width=4) (actual time=0.056..0.056 rows=1 loops=1)
+               Group Key: replicated_table.c
+               ->  Sort  (cost=0.00..431.00 rows=1 width=4) (actual time=0.053..0.053 rows=1 loops=1)
+                     Sort Key: replicated_table.c
+                     Sort Method:  quicksort  Memory: 33kB
+                     ->  Seq Scan on replicated_table  (cost=0.00..431.00 rows=1 width=4) (actual time=0.005..0.005 rows=1 loops=1)
+         ->  Index Scan using idx on dist_table  (cost=0.00..6.00 rows=1 width=4) (actual time=0.005..0.006 rows=1 loops=1)
+               Index Cond: (b = replicated_table.c)
+ Planning time: 24.864 ms
+   (slice0)    Executor memory: 92K bytes.
+   (slice1)    Executor memory: 154K bytes (seg1).  Work_mem: 65K bytes max.
+   (slice2)
+ Memory used:  128000kB
+ Optimizer: Pivotal Optimizer (GPORCA)
+ Execution time: 1.568 ms
+(18 rows)
+
  b
 ----
  10
- 10
- 10
- 10
-(4 rows)
+(1 row)
 ```
 
 Planner's result is:
 ```
+                                                                              QUERY PLAN
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Gather Motion 2:1  (slice1; segments: 2)  (cost=1.04..3.11 rows=4 width=4) (actual time=1.526..1.526 rows=2 loops=1)
+   ->  Hash Semi Join  (cost=1.04..3.11 rows=2 width=4) (actual time=0.786..1.266 rows=1 loops=1)
+         Hash Cond: (dist_table.b = replicated_table.c)
+         Extra Text: (seg0)   Hash chain length 1.0 avg, 1 max, using 1 of 262144 buckets.Hash chain length 1.0 avg, 1 max, using 1 of 32 buckets; total 0 expansions.
+
+         ->  Seq Scan on dist_table  (cost=0.00..2.02 rows=1 width=4) (actual time=0.003..0.004 rows=1 loops=1)
+         ->  Hash  (cost=1.03..1.03 rows=1 width=4) (actual time=0.042..0.042 rows=1 loops=1)
+               ->  HashAggregate  (cost=1.01..1.02 rows=1 width=4) (actual time=0.033..0.039 rows=1 loops=1)
+                     Group Key: replicated_table.c
+                     Extra Text: (seg0)   Hash chain length 1.0 avg, 1 max, using 1 of 32 buckets; total 0 expansions.
+
+                     ->  Seq Scan on replicated_table  (cost=0.00..1.01 rows=1 width=4) (actual time=0.004..0.005 rows=1 loops=1)
+ Planning time: 2.132 ms
+   (slice0)    Executor memory: 59K bytes.
+   (slice1)    Executor memory: 2210K bytes avg x 2 workers, 2210K bytes max (seg0).  Work_mem: 1K bytes max.
+ Memory used:  128000kB
+ Optimizer: Postgres query optimizer
+ Execution time: 2.585 ms
+(18 rows)
+
  b
 ----
  10
  10
- 10
- 10
- 10
- 10
- 10
- 10
- 10
- 10
-(10 rows)
+(2 rows)
 ```
 
 NOTE: ORCA's JOIN output (specifically the number of rows) is undefined. The only relevant point is the number of rows is less than the number of planner rows.
@@ -62,32 +95,17 @@ Derived plan properties describe the state that a child leaves the result. Requi
 
 Let's say we have a three segment GPDB deployment. Let's walk through the query step-by-step (NOTE: The hash distribution here is arbitrary. All we can guarantee is that all rows with the same distribution key value will map to the same node):
 
-## dist_table (on segment 1)
-| a | b |
-| - | - |
-| 1 | 10 |
-| 2 | 10 |
-| 3 | 10 |
+## Tables
+```
+SELECT gp_segment_id,* FROM dist_table;
+ gp_segment_id | a | b
+---------------+---+----
+             1 | 1 | 10
+             0 | 2 | 10
+(2 rows)
+```
 
-## dist_table (on segment 2)
-| a | b |
-| - | - |
-| 4 | 10 |
-| 5 | 10 |
-| 6 | 10 |
-
-## dist_table (on segment 3)
-| a | b |
-| - | - |
-| 7 | 10 |
-| 8 | 10 |
-| 9 | 10 |
-| 10 | 10 |
-
-## replicated_table (on all segments)
-| c |
-| - |
-| 10 |
+The replicated table doesn't define `gp_segment_id` as it exists on all segments.
 
 ## Semi-Join
 We perform a semi-join on the non-distribution key (but it is the index key of the tables in the segments). The inner side is hash distributed and the outer side is tainted replicated. We can't make any guarantees about the distribution of the JOIN result (as the hash distribution key isn't the key used to JOIN, it is effectively random).
