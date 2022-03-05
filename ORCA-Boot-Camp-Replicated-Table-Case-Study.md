@@ -108,5 +108,24 @@ We perform a semi-join on the non-distribution key (but it is the index key of t
 ## ORCA's Mistake
 ORCA passed through the outer side of the JOIN as the derived plan property. In this case, the inner side is random distributed and the outer side is tainted replicated (it is random distributed *with respect to the JOIN variable*). ORCA passed through the replicated distribution as the derived plan property, which declares that all nodes have the same result. This manifests itself as undercounting the number of rows by approximately 1/n (where n is the number of semgnets in the cluster).
 
+We can visualize this through some database queries. If we state that the derived distribution of the JOIN is replicated, then the JOIN result from any node should be equal. We can test that directly with the following:
+```
+set optimizer=off;
+SELECT * FROM dist_table WHERE b IN (SELECT DISTINCT c FROM replicated_table) AND gp_segment_id=1;
+ a | b
+---+----
+ 1 | 10
+(1 row)
+
+SELECT * FROM dist_table WHERE b IN (SELECT DISTINCT c FROM replicated_table) AND gp_segment_id=0;
+ a | b
+---+----
+ 2 | 10
+(1 row)
+reset optimizer;
+```
+
+These tables clearly have different values, so the derived distribution should not be replicated. The distribution of the rows between the segments is independent of the JOIN variable, so we have to provide the random distribution as a derived plan property.
+
 ## The Fix
-ORCA now considers the tainted replicated case as a replicated case and propagates the inner child derived property as the derived property of the node (in this case, it is a random distribution).
+ORCA now considers the tainted replicated case as a replicated case and propagates the inner child derived property as the derived property of the node (in this case, it is a random distribution). 
