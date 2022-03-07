@@ -91,7 +91,7 @@ Derived plan properties describe the state that a child leaves the result. Requi
 Let's say we have a three segment GPDB deployment. Let's walk through the query step-by-step (NOTE: The hash distribution here is arbitrary. All we can guarantee is that all rows with the same distribution key value will map to the same node):
 
 ## QnA
-What are the possible required distributions specs from NL to both of its children?
+### What are the possible required distributions specs from NL to both of its children?
 |Inner|Outer|Derived|Rationale|
 |-|-|-|-|
 |Anything|Strict Replicated|Inner|JOIN is determined entirely by the INNER entries (i.e. there is a 1:1 mapping between INNER entries and results). The distribution of the result matches the distribution of the INNER half|
@@ -101,10 +101,10 @@ What are the possible required distributions specs from NL to both of its childr
 
 Motions can be introduced to transform the children to fit one of these distribution specs (for example, a child satisfying a random distribution and not already satisfying a hashed distribution can have a motion introduced to hash distribute it along the JOIN key).
 
-What are the derived distribution specs of the NL children?
+### What are the derived distribution specs of the NL children?
 The INNER child derives hashed (which satisfies random). The outer child derives tainted replicated (but it doesn't have to, stay tuned!).
 
-What is tainted replication?
+### What is tainted replication?
 Tainted replication is a form of replication where we can't guarantee exact equality between columns. De-duplication of a table with respect to a key (i.e. ensure each key is unique and remove all others) is an example of a tainted distribution. It is still correct, but it is input order sensitive and not guaranteed to create the same table on all segments unless the child derives an order property which satisfies.
 
 The "stay tuned" part above is because **we can check that the child derives the correct order and derive strict replicated in that case**. Strict replicated provides more guarantees than tainted replicated, so deriving it is preferred. 
