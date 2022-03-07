@@ -105,7 +105,7 @@ Motions can be introduced to transform the children to fit one of these distribu
 The INNER child derives hashed (which satisfies random). The outer child derives tainted replicated (but it doesn't have to, stay tuned!).
 
 ### What is tainted replication?
-Tainted replication is a form of replication where we can't guarantee exact equality between columns. De-duplication of a table with respect to a key (i.e. ensure each key is unique and remove all others) is an example of a tainted distribution. It is still correct, but it is input order sensitive and not guaranteed to create the same table on all segments unless the child derives an order property which satisfies.
+Tainted replication is a form of replication where we can't guarantee exact equality between tables. De-duplication of a table with respect to a key (i.e. ensure each key is unique and remove all others) is an example of an operation where the output table is tainted distributed. It is still correct, but it is input order sensitive and not guaranteed to create the same table on all segments unless the child derives an order property which includes all columns used by the aggregate function.
 
 The "stay tuned" part above is because **we can check that the child derives the correct order and derive strict replicated in that case**. Strict replicated provides more guarantees than tainted replicated, so deriving it is preferred. 
 
