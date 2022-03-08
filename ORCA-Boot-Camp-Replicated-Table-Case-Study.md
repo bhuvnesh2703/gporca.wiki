@@ -102,7 +102,7 @@ Let's walk through the query step-by-step (NOTE: The hash distribution here is a
 Motions can be introduced to transform the children to fit one of these distribution specs (for example, a child satisfying a random distribution and not already satisfying a hashed distribution can have a motion introduced to hash distribute it along the JOIN key).
 
 ### What are the derived distribution specs of the NL children?
-The INNER child derives hashed (which satisfies random). The outer child derives tainted replicated (but it doesn't have to, stay tuned!).
+The INNER child derives hashed. The outer child derives tainted replicated (but it doesn't have to, stay tuned!).
 
 ### What is tainted replication?
 Tainted replication is a form of replication where we can't guarantee exact equality between tables. De-duplication of a table with respect to a key (i.e. ensure each key is unique and remove all others) is an example of an operation where the output table is tainted distributed. It is still correct, but it is input order sensitive and not guaranteed to create the same table on all segments unless the child derives an order property which includes all columns used by the aggregate function.
