@@ -102,7 +102,7 @@ Let's walk through the query step-by-step (NOTE: The hash distribution here is a
 Motions can be introduced to transform the children to fit one of these distribution specs (for example, a child satisfying a random distribution and not already satisfying a hashed distribution can have a motion introduced to hash distribute it along the JOIN key).
 
 ### What are the derived distribution specs of the NL children?
-The INNER child derives hashed. The outer child derives tainted replicated (but it doesn't have to, stay tuned!).
+The INNER child derives random. The outer child derives tainted replicated (but it doesn't have to, stay tuned!).
 
 ### What is tainted replication?
 Tainted replication is a form of replication where we can't guarantee exact equality between tables. De-duplication of a table with respect to a key (i.e. ensure each key is unique and remove all others) is an example of an operation where the output table is tainted distributed. It is still correct, but it is input order sensitive and not guaranteed to create the same table on all segments unless the child derives an order property which includes all columns used by the aggregate function.
@@ -122,10 +122,10 @@ SELECT gp_segment_id,* FROM dist_table;
 The replicated table doesn't define `gp_segment_id` as it exists on all segments.
 
 ## Semi-Join
-We perform a semi-join on the non-distribution key (but it is the index key of the tables in the segments). The inner side is hash distributed and the outer side is tainted replicated. We can't make any guarantees about the distribution of the JOIN result (as the hash distribution key isn't the key used to JOIN, it is effectively random).
+We perform a semi-join on the non-distribution key (but it is the index key of the tables in the segments). The inner side is random distributed and the outer side is tainted replicated. We can't make any guarantees about the distribution of the JOIN result (as the hash distribution key isn't the key used to JOIN, it uses a random distribution).
 
 ## ORCA's Mistake
-ORCA passed through the outer side of the JOIN as the derived plan property. In this case, the inner side is random distributed and the outer side is tainted replicated (it is random distributed *with respect to the JOIN variable*). ORCA passed through the replicated distribution as the derived plan property, which declares that all nodes have the same result. This manifests itself as undercounting the number of rows by approximately 1/n (where n is the number of semgnets in the cluster).
+ORCA passed through the outer side of the JOIN as the derived plan property. In this case, the inner side is random distributed and the outer side is tainted replicated (it is random distributed *with respect to the JOIN variable*). ORCA passed through the replicated distribution as the derived plan property, which declares that all nodes have the same result. This manifests itself as undercounting the number of rows.
 
 We can visualize this through some database queries. If we state that the derived distribution of the JOIN is replicated, then the JOIN result from any node should be equal. We can test that directly with the following:
 ```
