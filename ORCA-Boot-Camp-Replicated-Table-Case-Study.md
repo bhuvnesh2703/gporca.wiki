@@ -95,7 +95,6 @@ Let's walk through the query step-by-step:
 |Inner|Outer|Derived|Rationale|
 |-|-|-|-|
 |Anything|Strict Replicated|Inner|JOIN is determined entirely by the INNER entries (i.e. there is a 1:1 mapping between INNER entries and results). The distribution of the result matches the distribution of the INNER half|
-|Anything|Tainted Replicated|Inner|See above|
 |Anything|Universal|Inner|See above|
 |Hashed|Hashed|Hashed|JOIN produces a row when the key is identical between both the INNER and OUTER side (in the case of a semi-join). If the INNER and OUTER sides are hash distributed with respect to the JOIN key, then the table is also hash distributed with respect to the JOIN key|
 
