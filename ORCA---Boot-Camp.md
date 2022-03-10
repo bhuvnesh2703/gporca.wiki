@@ -158,6 +158,10 @@ SELECT 1;
 Now, you are all set to explore!
 
 ---
+# Time for some video tutorial to get an overview of ORCA before we go further
+[![Orca: A Modular Query Optimizer Architecture for VMware Greenplum](images/ORCA-Video.png)](https://www.youtube.com/watch?v=8NzvZ9X8inM&t=2179s "Orca: A Modular Query Optimizer Architecture for VMware Greenplum")
+
+---
 
 # What is ORCA?
 
